@@ -1,11 +1,13 @@
 package com.x8bit.bitwarden.data.vault.manager
 
 import android.net.Uri
+import com.bitwarden.core.data.manager.dispatcher.FakeDispatcherManager
 import com.bitwarden.core.data.util.asFailure
 import com.bitwarden.core.data.util.asSuccess
 import com.bitwarden.data.manager.file.FileManager
 import com.bitwarden.network.model.SyncResponseJson
 import com.bitwarden.network.model.createMockCipher
+import com.bitwarden.vault.CipherType
 import com.bitwarden.vault.CipherView
 import com.bitwarden.vault.EncryptionContext
 import com.x8bit.bitwarden.data.auth.datasource.disk.model.AccountJson
@@ -58,6 +60,8 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 
 @Suppress("LargeClass")
 class CipherManagerTest {
@@ -92,6 +96,7 @@ class CipherManagerTest {
         vaultSdkSource = vaultSdkSource,
         clock = clock,
         reviewPromptManager = reviewPromptManager,
+        dispatcherManager = FakeDispatcherManager(),
     )
 
     @BeforeEach
@@ -153,6 +158,45 @@ class CipherManagerTest {
             )
         }
         verify(exactly = 1) { reviewPromptManager.registerAddCipherAction() }
+    }
+
+    @ParameterizedTest
+    @EnumSource(CipherType::class)
+    fun `createCipher from a clone should copy the attachment files to the new item`(
+        type: CipherType,
+    ) = runTest {
+        val original = storedAttachmentFile(cipherId = "originalId", attachmentId = "mockId-1")
+        val cipherView = createMockCipherView(number = 1, cipherType = type)
+            .copy(id = "originalId")
+        coEvery {
+            vaultSdkSource.encryptCipher(userId = USER_ID, cipherView = cipherView.asNewCipher())
+        } returns createMockEncryptionContext(number = 1).asSuccess()
+
+        val result = cipherManager.createCipher(cipherView = cipherView)
+
+        assertEquals(CreateCipherResult.Success(cipherId = "mockId-1"), result)
+        val copy = File(storedAttachmentPath(cipherId = GENERATED_ID, attachmentId = "mockId-1"))
+        assertEquals("encrypted", copy.readText())
+        assertTrue(original.exists())
+    }
+
+    @Test
+    fun `createCipher failure should delete the attachment files copied for it`() = runTest {
+        val original = storedAttachmentFile(cipherId = "originalId", attachmentId = "mockId-1")
+        val cipherView = createMockCipherView(number = 1).copy(id = "originalId")
+        val error = IllegalStateException()
+        coEvery {
+            vaultSdkSource.encryptCipher(userId = USER_ID, cipherView = cipherView.asNewCipher())
+        } returns error.asFailure()
+
+        val result = cipherManager.createCipher(cipherView = cipherView)
+
+        assertEquals(CreateCipherResult.Error(error = error), result)
+        assertFalse(
+            File(storedAttachmentPath(cipherId = GENERATED_ID, attachmentId = "mockId-1"))
+                .exists(),
+        )
+        assertTrue(original.exists())
     }
 
     @Test

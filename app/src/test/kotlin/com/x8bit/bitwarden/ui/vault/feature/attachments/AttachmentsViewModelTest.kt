@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -813,15 +814,78 @@ class AttachmentsViewModelTest : BaseViewModelTest() {
         }
     }
 
+    @Test
+    fun `a file received while the item is loading should be shown once loaded`() {
+        val viewModel = createViewModel()
+        val uri = mockk<Uri>()
+
+        viewModel.trySendAction(AttachmentsAction.FileChoose(scanFileData(uri)))
+        mutableVaultItemStateFlow.value = DataState.Loaded(createMockCipherView(number = 1))
+
+        assertEquals(scanAttachment(uri), viewModel.newAttachment())
+    }
+
+    @Test
+    fun `a picked and renamed file should survive the screen being recreated`() {
+        mutableVaultItemStateFlow.value = DataState.Loaded(createMockCipherView(number = 1))
+        val savedStateHandle = SavedStateHandle()
+        val uri = mockk<Uri>()
+        val viewModel = createViewModel(savedStateHandle = savedStateHandle)
+        viewModel.trySendAction(AttachmentsAction.FileChoose(scanFileData(uri)))
+        viewModel.trySendAction(AttachmentsAction.FileNameChange(fileName = "passport"))
+
+        val recreated = createViewModel(savedStateHandle = savedStateHandle)
+
+        assertEquals(
+            scanAttachment(uri).copy(displayName = "passport"),
+            recreated.newAttachment(),
+        )
+    }
+
+    @Test
+    fun `a saved file should not come back when the item changes or the screen is recreated`() {
+        val cipherView = createMockCipherView(number = 1)
+        mutableVaultItemStateFlow.value = DataState.Loaded(cipherView)
+        mutableUserStateFlow.value = DEFAULT_USER_STATE
+        coEvery {
+            vaultRepository.createAttachment(any(), any(), any(), any(), any())
+        } returns CreateAttachmentResult.Success(cipherView)
+        val savedStateHandle = SavedStateHandle()
+        val viewModel = createViewModel(savedStateHandle = savedStateHandle)
+        viewModel.trySendAction(AttachmentsAction.FileChoose(scanFileData(mockk())))
+
+        viewModel.trySendAction(AttachmentsAction.SaveClick)
+
+        assertNull(viewModel.newAttachment())
+        mutableVaultItemStateFlow.value = DataState.Loaded(createMockCipherView(number = 2))
+        assertNull(viewModel.newAttachment())
+        assertNull(createViewModel(savedStateHandle = savedStateHandle).newAttachment())
+    }
+
+    private fun scanFileData(uri: Uri): FileData =
+        FileData(fileName = "scan.png", uri = uri, sizeBytes = 42L)
+
+    private fun scanAttachment(uri: Uri): AttachmentsState.NewAttachment =
+        AttachmentsState.NewAttachment(
+            uri = uri,
+            extension = "png",
+            displayName = "scan",
+            sizeBytes = 42L,
+        )
+
+    private fun AttachmentsViewModel.newAttachment(): AttachmentsState.NewAttachment? =
+        (stateFlow.value.viewState as AttachmentsState.ViewState.Content).newAttachment
+
     private fun createViewModel(
         initialState: AttachmentsState? = null,
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
     ): AttachmentsViewModel = AttachmentsViewModel(
         authRepo = authRepository,
         environmentRepo = environmentRepository,
         vaultRepo = vaultRepository,
         premiumStateManager = premiumStateManager,
         featureFlagManager = featureFlagManager,
-        savedStateHandle = SavedStateHandle().apply {
+        savedStateHandle = savedStateHandle.apply {
             set("state", initialState)
             every {
                 toAttachmentsArgs()

@@ -36,6 +36,7 @@ import kotlinx.parcelize.Parcelize
 import javax.inject.Inject
 
 private const val KEY_STATE = "state"
+private const val KEY_NEW_ATTACHMENT = "newAttachment"
 
 /**
  * The maximum size an upload-able file is allowed to be (100 MiB).
@@ -53,7 +54,7 @@ class AttachmentsViewModel @Inject constructor(
     private val vaultRepo: VaultRepository,
     private val premiumStateManager: PremiumStateManager,
     featureFlagManager: FeatureFlagManager,
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
 ) : BaseViewModel<AttachmentsState, AttachmentsEvent, AttachmentsAction>(
     // We load the state from the savedStateHandle for testing purposes.
     initialState = savedStateHandle[KEY_STATE]
@@ -71,6 +72,17 @@ class AttachmentsViewModel @Inject constructor(
             )
         },
 ) {
+    /**
+     * The file picked but not saved yet. Android can destroy this screen while the file picker is
+     * open, so it is kept in saved state and put back on the new one.
+     */
+    private var newAttachment: AttachmentsState.NewAttachment?
+        get() = savedStateHandle[KEY_NEW_ATTACHMENT]
+        set(value) {
+            savedStateHandle[KEY_NEW_ATTACHMENT] = value
+            updateContent { it.copy(newAttachment = value) }
+        }
+
     init {
         vaultRepo
             .getVaultItemStateFlow(state.cipherId)
@@ -188,33 +200,22 @@ class AttachmentsViewModel @Inject constructor(
 
     private fun handleFileNameChange(action: AttachmentsAction.FileNameChange) {
         onContent { content ->
-            mutableStateFlow.update {
-                it.copy(
-                    viewState = content.copy(
-                        newAttachment = content.newAttachment?.copy(
-                            displayName = action.fileName,
-                        ),
-                    ),
-                )
-            }
+            newAttachment = content.newAttachment?.copy(displayName = action.fileName)
         }
     }
 
     private fun handleFileChoose(action: AttachmentsAction.FileChoose) {
-        updateContent {
-            it.copy(
-                newAttachment = AttachmentsState.NewAttachment(
-                    uri = action.fileData.uri,
-                    extension = action
-                        .fileData
-                        .fileName
-                        .substringAfterLast(delimiter = '.', missingDelimiterValue = "")
-                        .takeUnless { extension -> extension.isBlank() },
-                    displayName = action.fileData.fileName.substringBeforeLast(delimiter = '.'),
-                    sizeBytes = action.fileData.sizeBytes,
-                ),
-            )
-        }
+        // The item may still be loading, in which case the file is shown once it has loaded.
+        newAttachment = AttachmentsState.NewAttachment(
+            uri = action.fileData.uri,
+            extension = action
+                .fileData
+                .fileName
+                .substringAfterLast(delimiter = '.', missingDelimiterValue = "")
+                .takeUnless { extension -> extension.isBlank() },
+            displayName = action.fileData.fileName.substringBeforeLast(delimiter = '.'),
+            sizeBytes = action.fileData.sizeBytes,
+        )
     }
 
     private fun handleDeleteClick(action: AttachmentsAction.DeleteClick) {
@@ -289,6 +290,7 @@ class AttachmentsViewModel @Inject constructor(
                         viewState = dataState
                             .data
                             ?.toViewState()
+                            ?.copy(newAttachment = newAttachment)
                             ?: AttachmentsState.ViewState.Error(
                                 message = BitwardenString.generic_error_message.asText(),
                             ),
@@ -321,6 +323,7 @@ class AttachmentsViewModel @Inject constructor(
                         viewState = dataState
                             .data
                             ?.toViewState()
+                            ?.copy(newAttachment = newAttachment)
                             ?: AttachmentsState.ViewState.Error(
                                 message = BitwardenString.generic_error_message.asText(),
                             ),
@@ -348,6 +351,7 @@ class AttachmentsViewModel @Inject constructor(
             }
 
             is CreateAttachmentResult.Success -> {
+                newAttachment = null
                 mutableStateFlow.update { it.copy(dialogState = null) }
                 sendEvent(
                     AttachmentsEvent.ShowSnackbar(

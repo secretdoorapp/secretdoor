@@ -114,6 +114,7 @@ object VaultManagerModule {
         fileManager: FileManager,
         clock: Clock,
         reviewPromptManager: ReviewPromptManager,
+        dispatcherManager: DispatcherManager,
     ): CipherManager = CipherManagerImpl(
         fileManager = fileManager,
         settingsDiskSource = settingsDiskSource,
@@ -122,6 +123,7 @@ object VaultManagerModule {
         vaultSdkSource = vaultSdkSource,
         clock = clock,
         reviewPromptManager = reviewPromptManager,
+        dispatcherManager = dispatcherManager,
     )
 
     @Provides

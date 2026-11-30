@@ -5,6 +5,7 @@ import androidx.core.net.toUri
 import com.bitwarden.core.data.util.asFailure
 import com.bitwarden.core.data.util.asSuccess
 import com.bitwarden.core.data.util.flatMap
+import com.bitwarden.core.data.manager.dispatcher.DispatcherManager
 import com.bitwarden.data.manager.file.FileManager
 import com.bitwarden.network.model.SyncResponseJson
 import com.bitwarden.vault.AttachmentView
@@ -29,7 +30,9 @@ import com.x8bit.bitwarden.data.vault.repository.model.UnarchiveCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.UpdateCipherResult
 import com.x8bit.bitwarden.data.vault.repository.util.toEncryptedNetworkCipherResponse
 import com.x8bit.bitwarden.data.vault.repository.util.toEncryptedSdkCipher
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.time.Clock
 import java.util.UUID
 
@@ -53,6 +56,7 @@ class CipherManagerImpl(
     private val vaultSdkSource: VaultSdkSource,
     private val clock: Clock,
     private val reviewPromptManager: ReviewPromptManager,
+    private val dispatcherManager: DispatcherManager,
 ) : CipherManager {
     private val activeUserId: String? get() = authDiskSource.userState?.activeUserId
 
@@ -60,14 +64,22 @@ class CipherManagerImpl(
         val userId = activeUserId
             ?: return CreateCipherResult.Error(error = NoActiveUserException())
         val now = clock.instant()
-        return saveCipher(
-            userId = userId,
-            cipherView = cipherView.copy(
-                id = UUID.randomUUID().toString(),
-                creationDate = now,
-                revisionDate = now,
-            ),
-        )
+        val newCipherId = UUID.randomUUID().toString()
+        return copyAttachmentFiles(userId = userId, source = cipherView, toCipherId = newCipherId)
+            .flatMap {
+                saveCipher(
+                    userId = userId,
+                    cipherView = cipherView.copy(
+                        id = newCipherId,
+                        creationDate = now,
+                        revisionDate = now,
+                    ),
+                )
+            }
+            .onFailure {
+                cipherAttachmentsDirectory(userId = userId, cipherId = newCipherId)
+                    .deleteRecursively()
+            }
             .fold(
                 onFailure = { CreateCipherResult.Error(error = it) },
                 onSuccess = {
@@ -475,6 +487,35 @@ class CipherManagerImpl(
             shouldEdit = true,
             shouldViewPassword = true,
         )
+
+    /**
+     * Copies the attachment files of the [source] cipher to the new cipher [toCipherId]. A cloned
+     * item keeps the attachment entries of the original, so it needs its own copy of each file.
+     */
+    private suspend fun copyAttachmentFiles(
+        userId: String,
+        source: CipherView,
+        toCipherId: String,
+    ): Result<Unit> {
+        val fromCipherId = source.id ?: return Unit.asSuccess()
+        return withContext(dispatcherManager.io) {
+            try {
+                source
+                    .attachments
+                    .orEmpty()
+                    .mapNotNull { it.id }
+                    .forEach { attachmentId ->
+                        val file = attachmentFile(userId, fromCipherId, attachmentId)
+                        if (file.exists()) {
+                            file.copyTo(attachmentFile(userId, toCipherId, attachmentId))
+                        }
+                    }
+                Unit.asSuccess()
+            } catch (e: IOException) {
+                e.asFailure()
+            }
+        }
+    }
 
     private fun cipherAttachmentsDirectory(userId: String, cipherId: String): File =
         File(fileManager.filesDirectory, "$ATTACHMENTS_DIRECTORY/$userId/$cipherId")

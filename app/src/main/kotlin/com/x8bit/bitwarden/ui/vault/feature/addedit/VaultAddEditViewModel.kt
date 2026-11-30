@@ -114,6 +114,7 @@ import java.util.UUID
 import javax.inject.Inject
 
 private const val KEY_STATE = "state"
+private const val KEY_PENDING_ATTACHMENTS = "pendingAttachments"
 
 /**
  * ViewModel responsible for handling user interactions in the vault add item screen
@@ -127,7 +128,7 @@ private const val KEY_STATE = "state"
 @HiltViewModel
 @Suppress("TooManyFunctions", "LargeClass", "LongParameterList", "LongMethod")
 class VaultAddEditViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     featureFlagManager: FeatureFlagManager,
     private val generatorRepository: GeneratorRepository,
     cardScanManager: CardScanManager,
@@ -232,9 +233,23 @@ class VaultAddEditViewModel @Inject constructor(
         },
 ) {
 
+    /**
+     * The files picked on this screen that have not been saved yet. Android can destroy this screen
+     * while the file picker is open, so they are kept in saved state and put back on the new one.
+     */
+    private var pendingAttachments: List<VaultAddEditState.PendingAttachment>
+        get() = savedStateHandle[KEY_PENDING_ATTACHMENTS] ?: emptyList()
+        set(value) {
+            savedStateHandle[KEY_PENDING_ATTACHMENTS] = ArrayList(value)
+            updateCommonContent { it.copy(pendingAttachments = value) }
+        }
+
     //region Initialization and Overrides
 
     init {
+        // Add mode starts with content, so files picked before it was recreated go straight back.
+        mutableStateFlow.update { it.copy(viewState = it.viewState.withPendingAttachments()) }
+
         vaultRepository
             .vaultDataStateFlow
             .takeUntilLoaded()
@@ -350,16 +365,13 @@ class VaultAddEditViewModel @Inject constructor(
             )
             return
         }
-        updateCommonContent { common ->
-            common.copy(
-                pendingAttachments = common.pendingAttachments +
-                    VaultAddEditState.PendingAttachment(
-                        fileName = fileData.fileName,
-                        uri = fileData.uri,
-                        sizeBytes = fileData.sizeBytes,
-                    ),
+        // The item may still be loading, in which case the file is added once it has loaded.
+        pendingAttachments = pendingAttachments +
+            VaultAddEditState.PendingAttachment(
+                fileName = fileData.fileName,
+                uri = fileData.uri,
+                sizeBytes = fileData.sizeBytes,
             )
-        }
     }
 
     private fun handleCommonActions(action: VaultAddEditAction.Common) {
@@ -378,9 +390,7 @@ class VaultAddEditViewModel @Inject constructor(
             }
 
             is VaultAddEditAction.Common.RemovePendingAttachmentClick -> {
-                updateCommonContent { common ->
-                    common.copy(pendingAttachments = common.pendingAttachments - action.attachment)
-                }
+                pendingAttachments = pendingAttachments - action.attachment
             }
 
             is VaultAddEditAction.Common.NotesTextChange -> handleNotesTextInputChange(action)
@@ -2118,10 +2128,15 @@ class VaultAddEditViewModel @Inject constructor(
                 } else if (!state.shouldClearSpecialCircumstance) {
                     // An autofill selection is still in progress; return to the item listing
                     // screen so the user can complete the selection.
-                    snackbarRelayManager.sendSnackbarData(
-                        data = BitwardenSnackbarData(state.savedSnackbarMessage),
-                        relay = SnackbarRelay.CIPHER_CREATED,
-                    )
+                    if (action.failedAttachmentNames.isEmpty()) {
+                        snackbarRelayManager.sendSnackbarData(
+                            data = BitwardenSnackbarData(state.savedSnackbarMessage),
+                            relay = SnackbarRelay.CIPHER_CREATED,
+                        )
+                    }
+                    sendEvent(event = VaultAddEditEvent.NavigateBack)
+                } else if (action.failedAttachmentNames.isNotEmpty()) {
+                    // The failure message has already gone to the previous screen, so return there.
                     sendEvent(event = VaultAddEditEvent.NavigateBack)
                 } else {
                     // The destination VaultItemViewModel doesn't exist yet, so it shows the
@@ -2163,10 +2178,13 @@ class VaultAddEditViewModel @Inject constructor(
                 if (state.shouldExitOnSave) {
                     sendEvent(event = VaultAddEditEvent.ExitApp)
                 } else {
-                    snackbarRelayManager.sendSnackbarData(
-                        data = BitwardenSnackbarData(state.savedSnackbarMessage),
-                        relay = SnackbarRelay.CIPHER_UPDATED,
-                    )
+                    // A second message would replace the one naming the files that failed.
+                    if (action.failedAttachmentNames.isEmpty()) {
+                        snackbarRelayManager.sendSnackbarData(
+                            data = BitwardenSnackbarData(state.savedSnackbarMessage),
+                            relay = SnackbarRelay.CIPHER_UPDATED,
+                        )
+                    }
                     sendEvent(event = VaultAddEditEvent.NavigateBack)
                 }
             }
@@ -2446,7 +2464,20 @@ class VaultAddEditViewModel @Inject constructor(
 
     private fun handleDetermineContentStateResultReceive(
         action: VaultAddEditAction.Internal.DetermineContentStateResultReceive,
-    ) = mutableStateFlow.update { action.vaultAddEditState }
+    ) = mutableStateFlow.update {
+        it.copy(viewState = action.vaultAddEditState.viewState.withPendingAttachments())
+    }
+
+    /**
+     * Returns this view state showing the picked files held in saved state, if there are any.
+     */
+    private fun VaultAddEditState.ViewState.withPendingAttachments(): VaultAddEditState.ViewState {
+        val content = this as? VaultAddEditState.ViewState.Content ?: return this
+        val saved = savedStateHandle
+            .get<List<VaultAddEditState.PendingAttachment>>(KEY_PENDING_ATTACHMENTS)
+            ?: return this
+        return content.copy(common = content.common.copy(pendingAttachments = saved))
+    }
 
     private fun handleVaultTotpCodeReceive(action: VaultAddEditAction.Internal.TotpCodeReceive) {
         when (val result = action.totpResult) {

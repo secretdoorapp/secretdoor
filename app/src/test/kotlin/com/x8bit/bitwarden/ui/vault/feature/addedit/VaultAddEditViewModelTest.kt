@@ -30,6 +30,7 @@ import com.bitwarden.ui.util.Text
 import com.bitwarden.ui.util.asPluralsText
 import com.bitwarden.ui.util.asText
 import com.bitwarden.vault.CipherListView
+import com.bitwarden.vault.CipherType
 import com.bitwarden.vault.CipherView
 import com.bitwarden.vault.FolderView
 import com.bitwarden.vault.SshKeyView
@@ -103,6 +104,7 @@ import com.x8bit.bitwarden.ui.vault.model.VaultCollection
 import com.x8bit.bitwarden.ui.vault.model.VaultIdentityTitle
 import com.x8bit.bitwarden.ui.vault.model.VaultItemCipherType
 import com.x8bit.bitwarden.ui.vault.model.VaultLinkedFieldType
+import com.x8bit.bitwarden.ui.vault.util.toVaultItemCipherType
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -133,6 +135,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 
 @Suppress("LargeClass")
 class VaultAddEditViewModelTest : BaseViewModelTest() {
@@ -894,6 +898,141 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
         )
     }
 
+    @ParameterizedTest
+    @EnumSource(VaultItemCipherType::class)
+    fun `in add mode, a picked file should survive the screen being recreated`(
+        type: VaultItemCipherType,
+    ) {
+        val savedStateHandle = createSavedStateHandleWithState(
+            state = null,
+            vaultAddEditType = VaultAddEditType.AddItem(),
+            vaultItemCipherType = type,
+        )
+        createAddVaultItemViewModel(savedStateHandle)
+            .trySendAction(VaultAddEditAction.Common.AttachmentFileReceive(scanFileData()))
+
+        val recreated = createAddVaultItemViewModel(savedStateHandle)
+
+        assertEquals(listOf(scanAttachment()), recreated.pendingAttachments())
+    }
+
+    @ParameterizedTest
+    @EnumSource(VaultItemCipherType::class)
+    fun `in edit mode, a file received while the item is loading should be added once loaded`(
+        type: VaultItemCipherType,
+    ) {
+        val viewModel = createAddVaultItemViewModel(createEditSavedStateHandle(type))
+        assertEquals(VaultAddEditState.ViewState.Loading, viewModel.stateFlow.value.viewState)
+
+        viewModel.trySendAction(
+            VaultAddEditAction.Common.AttachmentFileReceive(scanFileData()),
+        )
+        loadVaultItem(type)
+
+        assertEquals(listOf(scanAttachment()), viewModel.pendingAttachments())
+    }
+
+    @ParameterizedTest
+    @EnumSource(VaultItemCipherType::class)
+    fun `in edit mode, a picked file should survive the screen being recreated`(
+        type: VaultItemCipherType,
+    ) {
+        val savedStateHandle = createEditSavedStateHandle(type)
+        loadVaultItem(type)
+        createAddVaultItemViewModel(savedStateHandle)
+            .trySendAction(VaultAddEditAction.Common.AttachmentFileReceive(scanFileData()))
+
+        val recreated = createAddVaultItemViewModel(savedStateHandle)
+
+        assertEquals(listOf(scanAttachment()), recreated.pendingAttachments())
+    }
+
+    @Test
+    fun `a removed file should stay removed after the screen is recreated`() {
+        val savedStateHandle = createEditSavedStateHandle(VaultItemCipherType.PASSPORT)
+        loadVaultItem(VaultItemCipherType.PASSPORT)
+        val viewModel = createAddVaultItemViewModel(savedStateHandle)
+        viewModel.trySendAction(
+            VaultAddEditAction.Common.AttachmentFileReceive(scanFileData()),
+        )
+        viewModel.trySendAction(
+            VaultAddEditAction.Common.RemovePendingAttachmentClick(scanAttachment()),
+        )
+
+        val recreated = createAddVaultItemViewModel(savedStateHandle)
+
+        assertEquals(
+            emptyList<VaultAddEditState.PendingAttachment>(),
+            recreated.pendingAttachments(),
+        )
+    }
+
+    @Suppress("MaxLineLength")
+    @Test
+    fun `in edit mode, SaveClick with a failed file should only send the failure message`() =
+        runTest {
+            val savedStateHandle = createEditSavedStateHandle(VaultItemCipherType.PASSPORT)
+            loadVaultItem(VaultItemCipherType.PASSPORT)
+            val viewModel = createAddVaultItemViewModel(savedStateHandle)
+            viewModel.trySendAction(
+                VaultAddEditAction.Common.AttachmentFileReceive(scanFileData()),
+            )
+            coEvery {
+                vaultRepository.updateCipher(any(), any())
+            } returns UpdateCipherResult.Success
+            coEvery {
+                vaultRepository.createAttachment(any(), any(), any(), any(), any())
+            } returns CreateAttachmentResult.Error(error = Throwable("Fail"))
+
+            viewModel.eventFlow.test {
+                viewModel.trySendAction(VaultAddEditAction.Common.SaveClick)
+                assertEquals(VaultAddEditEvent.NavigateBack, awaitItem())
+            }
+
+            verify(exactly = 1) {
+                snackbarRelayManager.sendSnackbarData(data = any(), relay = any())
+            }
+            verify {
+                snackbarRelayManager.sendSnackbarData(
+                    data = BitwardenSnackbarData(
+                        message = BitwardenString
+                            .item_saved_but_these_files_could_not_be_attached_x
+                            .asText("scan.png"),
+                    ),
+                    relay = SnackbarRelay.CIPHER_UPDATED,
+                )
+            }
+        }
+
+    private fun scanFileData(): FileData =
+        FileData(fileName = "scan.png", uri = attachmentUri, sizeBytes = 42L)
+
+    private fun scanAttachment(): VaultAddEditState.PendingAttachment =
+        VaultAddEditState.PendingAttachment(
+            fileName = "scan.png",
+            uri = attachmentUri,
+            sizeBytes = 42L,
+        )
+
+    private fun createEditSavedStateHandle(type: VaultItemCipherType): SavedStateHandle =
+        createSavedStateHandleWithState(
+            state = null,
+            vaultAddEditType = VaultAddEditType.EditItem(DEFAULT_ITEM_ID),
+            vaultItemCipherType = type,
+        )
+
+    private fun loadVaultItem(type: VaultItemCipherType) {
+        val cipherType = CipherType.entries.single { it.toVaultItemCipherType() == type }
+        coEvery { vaultRepository.getCipher(DEFAULT_ITEM_ID) } returns GetCipherResult.Success(
+            cipherView = createMockCipherView(number = 1, cipherType = cipherType),
+        )
+        mutableVaultDataFlow.value = DataState.Loaded(
+            createVaultData(
+                cipherListView = createMockCipherListView(number = 1, id = DEFAULT_ITEM_ID),
+            ),
+        )
+    }
+
     @Suppress("MaxLineLength")
     @Test
     fun `in add mode, SaveClick should attach the picked files to the new item and relay the ones that failed`() =
@@ -943,13 +1082,7 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
 
             viewModel.eventFlow.test {
                 viewModel.trySendAction(VaultAddEditAction.Common.SaveClick)
-                assertEquals(
-                    VaultAddEditEvent.CloseAndNavigateToVaultItem(
-                        cipherId = DEFAULT_ITEM_ID,
-                        cipherType = VaultItemCipherType.LOGIN,
-                    ),
-                    awaitItem(),
-                )
+                assertEquals(VaultAddEditEvent.NavigateBack, awaitItem())
             }
             verify {
                 snackbarRelayManager.sendSnackbarData(
