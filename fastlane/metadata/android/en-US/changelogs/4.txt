@@ -1,0 +1,4 @@
+Fixes for file attachments:
+• A picked file is no longer lost if Android closes the screen while you choose it.
+• Cloned items now keep a working copy of their files.
+• If a file can’t be attached, the app now tells you.
