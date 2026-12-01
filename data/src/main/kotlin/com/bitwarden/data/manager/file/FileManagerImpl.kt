@@ -75,6 +75,23 @@ internal class FileManagerImpl(
         }
     }
 
+    override suspend fun uriToCache(uri: Uri): Result<File> {
+        val file = File(context.cacheDir, uuidManager.generateUuid())
+        return runCatching {
+            withContext(dispatcherManager.io) {
+                context
+                    .contentResolver
+                    .openInputStream(uri)
+                    ?.use { inputStream ->
+                        file.outputStream().use { inputStream.copyTo(it) }
+                    }
+                    ?: throw IllegalStateException("Stream has crashed")
+                file
+            }
+        }
+            .onFailure { file.delete() }
+    }
+
     @Suppress("NestedBlockDepth")
     override suspend fun fileToUri(fileUri: Uri, file: File): Boolean {
         @Suppress("TooGenericExceptionCaught")

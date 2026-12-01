@@ -65,21 +65,11 @@ fun VaultItemScreen(
     intentManager: IntentManager = LocalIntentManager.current,
     onNavigateBack: () -> Unit,
     onNavigateToVaultAddEditItem: (args: VaultAddEditArgs) -> Unit,
-    onNavigateToAttachments: (vaultItemId: String) -> Unit,
     onNavigateToPasswordHistory: (vaultItemId: String) -> Unit,
     onNavigateToPreviewAttachment: (route: PreviewAttachmentRoute) -> Unit,
     onNavigateToPlan: () -> Unit,
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
-    val fileChooserLauncher = intentManager.getActivityResultLauncher { activityResult ->
-        intentManager.getFileDataFromActivityResult(activityResult)
-            ?.let {
-                viewModel.trySendAction(
-                    VaultItemAction.Common.AttachmentFileLocationReceive(it.uri),
-                )
-            }
-            ?: viewModel.trySendAction(VaultItemAction.Common.NoAttachmentFileLocationReceive)
-    }
     val snackbarHostState = rememberBitwardenSnackbarHostState()
     EventsEffect(viewModel = viewModel) { event ->
         when (event) {
@@ -106,16 +96,7 @@ fun VaultItemScreen(
 
             VaultItemEvent.NavigateToPlanModal -> onNavigateToPlan()
 
-            is VaultItemEvent.NavigateToAttachments -> onNavigateToAttachments(event.itemId)
-
-
             is VaultItemEvent.ShowSnackbar -> snackbarHostState.showSnackbar(event.data)
-
-            is VaultItemEvent.NavigateToSelectAttachmentSaveLocation -> {
-                fileChooserLauncher.launch(
-                    intentManager.createDocumentIntent(event.fileName),
-                )
-            }
 
             is VaultItemEvent.NavigateToPreviewAttachment -> {
                 onNavigateToPreviewAttachment(
@@ -123,8 +104,6 @@ fun VaultItemScreen(
                         cipherId = event.cipherId,
                         attachmentId = event.attachmentId,
                         fileName = event.fileName,
-                        displaySize = event.displaySize,
-                        isLargeFile = event.isLargeFile,
                     ),
                 )
             }
@@ -178,14 +157,6 @@ fun VaultItemScreen(
                     }
                     BitwardenOverflowActionItem(
                         menuItemDataList = persistentListOfNotNull(
-                            OverflowMenuItemData(
-                                text = stringResource(id = BitwardenString.attachments),
-                                onClick = {
-                                    viewModel.trySendAction(
-                                        VaultItemAction.Common.AttachmentsClick,
-                                    )
-                                },
-                            ),
                             OverflowMenuItemData(
                                 text = stringResource(id = BitwardenString.clone),
                                 onClick = {

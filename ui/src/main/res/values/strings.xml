@@ -619,6 +619,9 @@ Scanning will happen automatically.</string>
     <string name="vault_x">Vault: %1$s</string>
     <string name="item_saved_but_these_files_could_not_be_attached_x">Item saved, but these files could not be attached: %1$s</string>
     <string name="add_file">Add file</string>
+    <string name="item_saved_but_these_files_could_not_be_removed_x">Item saved, but these files could not be removed: %1$s</string>
+    <string name="only_pictures_and_pdf_files_can_be_attached">Only pictures and PDF files can be attached.</string>
+    <string name="page_x_of_y">Page %1$d of %2$d</string>
     <string name="current_master_password">Current master password</string>
     <string name="new_master_password">New master password</string>
     <string name="confirm_new_master_password">Confirm new master password</string>
@@ -1355,10 +1358,10 @@ Do you want to switch to this account?</string>
     <string name="over_thirty_days_ago">Over 30 days ago</string>
     <string name="recently_active"><annotation emphasis="bold">Recently active:</annotation> <annotation arg="0">%1$s</annotation></string>
     <string name="trusted">Trusted</string>
-    <string name="preview_not_available_for_files">Preview unavailable for %1$s files. You can still download it to view on your device.</string>
+    <string name="preview_not_available_for_files">Preview is not available for %1$s files. Only pictures and PDF files can be previewed.</string>
     <string name="this_file_is_too_large_to_preview">This file is too large to preview. You can still download it to view on your device.</string>
     <string name="bitwarden_could_not_decrypt_this_file_so_the_preview_cannot_be_displayed">SecretDoor could not decrypt this file, so the preview cannot be displayed.</string>
-    <string name="preview_unavailable_for_this_file">Preview unavailable for this file. You can still download it to view on your device.</string>
+    <string name="preview_unavailable_for_this_file">This file could not be previewed. It may be damaged or password protected.</string>
     <string name="preview_unavailable">Preview unavailable</string>
     <string name="download_attachment">Download Attachment</string>
     <string name="upgraded_to_premium">Upgraded to Premium</string>

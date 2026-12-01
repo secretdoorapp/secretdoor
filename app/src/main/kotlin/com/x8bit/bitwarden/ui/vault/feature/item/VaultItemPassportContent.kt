@@ -537,7 +537,6 @@ private val PREVIEW_COMMON_HANDLERS: VaultCommonItemTypeHandlers =
         onCopyCustomHiddenField = {},
         onCopyCustomTextField = {},
         onShowHiddenFieldClick = { _, _ -> },
-        onAttachmentDownloadClick = {},
         onAttachmentPreviewClick = {},
         onCopyNotesClick = {},
         onPasswordHistoryClick = {},

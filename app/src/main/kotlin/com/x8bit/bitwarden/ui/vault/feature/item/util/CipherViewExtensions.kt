@@ -20,7 +20,6 @@ import com.bitwarden.vault.FieldView
 import com.bitwarden.vault.IdentityView
 import com.bitwarden.vault.LoginUriView
 import com.x8bit.bitwarden.data.vault.repository.model.VaultData
-import com.x8bit.bitwarden.ui.vault.feature.attachments.util.isLargeFile
 import com.x8bit.bitwarden.ui.vault.feature.item.VaultItemState
 import com.x8bit.bitwarden.ui.vault.feature.item.model.TotpCodeItemData
 import com.x8bit.bitwarden.ui.vault.feature.item.model.VaultItemLocation
@@ -88,24 +87,11 @@ fun CipherView.toViewState(
             requiresCloneConfirmation = login?.fido2Credentials?.any() ?: false,
             attachments = attachments
                 ?.mapNotNull {
-                    @Suppress("ComplexCondition")
-                    if (it.id == null ||
-                        it.fileName == null ||
-                        it.size == null ||
-                        it.sizeName == null ||
-                        it.url == null
-                    ) {
-                        null
-                    } else {
-                        VaultItemState.ViewState.Content.Common.AttachmentItem(
-                            id = requireNotNull(it.id),
-                            title = requireNotNull(it.fileName),
-                            displaySize = requireNotNull(it.sizeName),
-                            url = requireNotNull(it.url),
-                            isLargeFile = it.isLargeFile(),
-                            isDownloadAllowed = isPremiumUser || this.organizationId != null,
-                        )
-                    }
+                    VaultItemState.ViewState.Content.Common.AttachmentItem(
+                        id = it.id ?: return@mapNotNull null,
+                        title = it.fileName ?: return@mapNotNull null,
+                        sizeBytes = it.size?.toLongOrNull(),
+                    )
                 }
                 .orEmpty()
                 .toImmutableList(),

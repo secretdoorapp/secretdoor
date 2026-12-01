@@ -95,6 +95,13 @@ interface IntentManager {
     fun createFileChooserIntent(withCameraIntents: Boolean, mimeType: String = "*/*"): Intent
 
     /**
+     * Creates an intent that opens Android's own file picker, offering only files of the given
+     * [mimeTypes]. Unlike [createFileChooserIntent] it does not let the user choose another app,
+     * since other apps may ignore the types.
+     */
+    fun createOpenDocumentIntent(mimeTypes: List<String>): Intent
+
+    /**
      * Creates an intent to use when selecting to save an item with [fileName] to disk.
      */
     fun createDocumentIntent(fileName: String): Intent

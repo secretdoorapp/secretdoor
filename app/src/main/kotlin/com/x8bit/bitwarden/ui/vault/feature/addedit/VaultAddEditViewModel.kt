@@ -27,6 +27,7 @@ import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
 import com.bitwarden.ui.util.asPluralsText
 import com.bitwarden.ui.util.asText
+import com.bitwarden.ui.util.concat
 import com.bitwarden.vault.CipherView
 import com.bitwarden.vault.DecryptCipherListResult
 import com.bitwarden.vault.FolderView
@@ -62,6 +63,7 @@ import com.x8bit.bitwarden.data.vault.repository.model.ArchiveCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.CreateAttachmentResult
 import com.x8bit.bitwarden.data.vault.repository.model.CreateCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.CreateFolderResult
+import com.x8bit.bitwarden.data.vault.repository.model.DeleteAttachmentResult
 import com.x8bit.bitwarden.data.vault.repository.model.DeleteCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.TotpCodeResult
 import com.x8bit.bitwarden.data.vault.repository.model.UnarchiveCipherResult
@@ -81,6 +83,8 @@ import com.x8bit.bitwarden.ui.vault.feature.addedit.util.toDefaultAddTypeContent
 import com.x8bit.bitwarden.ui.vault.feature.addedit.util.toItemType
 import com.x8bit.bitwarden.ui.vault.feature.addedit.util.toViewState
 import com.x8bit.bitwarden.ui.vault.feature.addedit.util.validateCipherOrReturnErrorState
+import com.x8bit.bitwarden.ui.vault.feature.attachments.preview.PreviewAttachmentRoute
+import com.x8bit.bitwarden.ui.vault.feature.attachments.util.toPreviewFileType
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.util.messageResourceId
 import com.x8bit.bitwarden.ui.vault.feature.util.canAssignToCollections
 import com.x8bit.bitwarden.ui.vault.feature.util.hasDeletePermissionInAtLeastOneCollection
@@ -115,6 +119,7 @@ import javax.inject.Inject
 
 private const val KEY_STATE = "state"
 private const val KEY_PENDING_ATTACHMENTS = "pendingAttachments"
+private const val KEY_REMOVED_ATTACHMENT_IDS = "removedAttachmentIds"
 
 /**
  * ViewModel responsible for handling user interactions in the vault add item screen
@@ -244,11 +249,22 @@ class VaultAddEditViewModel @Inject constructor(
             updateCommonContent { it.copy(pendingAttachments = value) }
         }
 
+    /**
+     * The IDs of the item's attachments that are removed when it is saved. Kept in saved state for
+     * the same reason as [pendingAttachments].
+     */
+    private var removedAttachmentIds: List<String>
+        get() = savedStateHandle[KEY_REMOVED_ATTACHMENT_IDS] ?: emptyList()
+        set(value) {
+            savedStateHandle[KEY_REMOVED_ATTACHMENT_IDS] = ArrayList(value)
+            updateCommonContent { it.copy(removedAttachmentIds = value) }
+        }
+
     //region Initialization and Overrides
 
     init {
         // Add mode starts with content, so files picked before it was recreated go straight back.
-        mutableStateFlow.update { it.copy(viewState = it.viewState.withPendingAttachments()) }
+        mutableStateFlow.update { it.copy(viewState = it.viewState.withAttachmentChanges()) }
 
         vaultRepository
             .vaultDataStateFlow
@@ -356,11 +372,20 @@ class VaultAddEditViewModel @Inject constructor(
     @Suppress("LongMethod")
     private fun handleAttachmentFileReceive(action: VaultAddEditAction.Common.AttachmentFileReceive) {
         val fileData = action.fileData
-        if (fileData.sizeBytes > MAX_ATTACHMENT_SIZE_BYTES) {
+        // The file picker only offers pictures and PDFs, but not every file source obeys it.
+        val errorMessage = when {
+            fileData.fileName.toPreviewFileType() == null -> {
+                BitwardenString.only_pictures_and_pdf_files_can_be_attached
+            }
+
+            fileData.sizeBytes > MAX_ATTACHMENT_SIZE_BYTES -> BitwardenString.max_file_size
+            else -> null
+        }
+        if (errorMessage != null) {
             showDialog(
                 dialogState = VaultAddEditState.DialogState.Generic(
                     title = BitwardenString.an_error_has_occurred.asText(),
-                    message = BitwardenString.max_file_size.asText(),
+                    message = errorMessage.asText(),
                 ),
             )
             return
@@ -372,6 +397,37 @@ class VaultAddEditViewModel @Inject constructor(
                 uri = fileData.uri,
                 sizeBytes = fileData.sizeBytes,
             )
+    }
+
+    private fun handlePendingAttachmentClick(
+        action: VaultAddEditAction.Common.PendingAttachmentClick,
+    ) {
+        sendEvent(
+            VaultAddEditEvent.NavigateToPreviewAttachment(
+                route = PreviewAttachmentRoute(
+                    fileName = action.attachment.fileName,
+                    fileUri = action.attachment.uri.toString(),
+                ),
+            ),
+        )
+    }
+
+    private fun handleSavedAttachmentClick(
+        action: VaultAddEditAction.Common.SavedAttachmentClick,
+    ) {
+        onContent { content ->
+            // A clone shows the attachments of the item it is copied from.
+            val cipherId = content.common.originalCipher?.id ?: return@onContent
+            sendEvent(
+                VaultAddEditEvent.NavigateToPreviewAttachment(
+                    route = PreviewAttachmentRoute(
+                        fileName = action.attachment.fileName,
+                        cipherId = cipherId,
+                        attachmentId = action.attachment.id,
+                    ),
+                ),
+            )
+        }
     }
 
     private fun handleCommonActions(action: VaultAddEditAction.Common) {
@@ -393,13 +449,24 @@ class VaultAddEditViewModel @Inject constructor(
                 pendingAttachments = pendingAttachments - action.attachment
             }
 
+            is VaultAddEditAction.Common.PendingAttachmentClick -> {
+                handlePendingAttachmentClick(action)
+            }
+
+            is VaultAddEditAction.Common.SavedAttachmentClick -> {
+                handleSavedAttachmentClick(action)
+            }
+
+            is VaultAddEditAction.Common.RemoveSavedAttachmentClick -> {
+                removedAttachmentIds = removedAttachmentIds + action.attachment.id
+            }
+
             is VaultAddEditAction.Common.NotesTextChange -> handleNotesTextInputChange(action)
             is VaultAddEditAction.Common.ToggleFavorite -> handleToggleFavorite(action)
             is VaultAddEditAction.Common.ToggleMasterPasswordReprompt -> {
                 handleToggleMasterPasswordReprompt(action)
             }
 
-            is VaultAddEditAction.Common.AttachmentsClick -> handleAttachmentsClick()
             is VaultAddEditAction.Common.ArchiveClick -> handleArchiveClick()
             is VaultAddEditAction.Common.UnarchiveClick -> handleUnarchiveClick()
             VaultAddEditAction.Common.UpgradeToPremiumClick -> handleUpgradeToPremiumClick()
@@ -547,15 +614,18 @@ class VaultAddEditViewModel @Inject constructor(
                             isPremiumUser = state.hasPremium,
                         ),
                     )
-                    val failedAttachments = if (result is UpdateCipherResult.Success) {
-                        attachPendingFiles(cipherId = vaultAddEditType.vaultItemId, content = content)
-                    } else {
-                        emptyList()
+                    var failedRemovals = emptyList<String>()
+                    var failedAttachments = emptyList<String>()
+                    if (result is UpdateCipherResult.Success) {
+                        val cipherId = vaultAddEditType.vaultItemId
+                        failedRemovals = deleteRemovedAttachments(cipherId, content)
+                        failedAttachments = attachPendingFiles(cipherId, content)
                     }
                     sendAction(
                         VaultAddEditAction.Internal.UpdateCipherResultReceive(
                             updateCipherResult = result,
                             failedAttachmentNames = failedAttachments,
+                            failedRemovalNames = failedRemovals,
                         ),
                     )
                 }
@@ -656,11 +726,6 @@ class VaultAddEditViewModel @Inject constructor(
             )
         }
     }
-
-    private fun handleAttachmentsClick() {
-        onEdit { sendEvent(VaultAddEditEvent.NavigateToAttachments(it.vaultItemId)) }
-    }
-
 
     private fun handleArchiveClick() {
         if (!state.hasPremium) {
@@ -2171,7 +2236,10 @@ class VaultAddEditViewModel @Inject constructor(
             }
 
             is UpdateCipherResult.Success -> {
-                relayFailedAttachments(action.failedAttachmentNames)
+                relayFailedAttachments(
+                    failedAttachmentNames = action.failedAttachmentNames,
+                    failedRemovalNames = action.failedRemovalNames,
+                )
                 if (state.shouldClearSpecialCircumstance) {
                     specialCircumstanceManager.specialCircumstance = null
                 }
@@ -2179,7 +2247,9 @@ class VaultAddEditViewModel @Inject constructor(
                     sendEvent(event = VaultAddEditEvent.ExitApp)
                 } else {
                     // A second message would replace the one naming the files that failed.
-                    if (action.failedAttachmentNames.isEmpty()) {
+                    if (action.failedAttachmentNames.isEmpty() &&
+                        action.failedRemovalNames.isEmpty()
+                    ) {
                         snackbarRelayManager.sendSnackbarData(
                             data = BitwardenSnackbarData(state.savedSnackbarMessage),
                             relay = SnackbarRelay.CIPHER_UPDATED,
@@ -2465,18 +2535,23 @@ class VaultAddEditViewModel @Inject constructor(
     private fun handleDetermineContentStateResultReceive(
         action: VaultAddEditAction.Internal.DetermineContentStateResultReceive,
     ) = mutableStateFlow.update {
-        it.copy(viewState = action.vaultAddEditState.viewState.withPendingAttachments())
+        it.copy(viewState = action.vaultAddEditState.viewState.withAttachmentChanges())
     }
 
     /**
-     * Returns this view state showing the picked files held in saved state, if there are any.
+     * Returns this view state showing the added and removed attachments held in saved state.
      */
-    private fun VaultAddEditState.ViewState.withPendingAttachments(): VaultAddEditState.ViewState {
+    private fun VaultAddEditState.ViewState.withAttachmentChanges(): VaultAddEditState.ViewState {
         val content = this as? VaultAddEditState.ViewState.Content ?: return this
-        val saved = savedStateHandle
-            .get<List<VaultAddEditState.PendingAttachment>>(KEY_PENDING_ATTACHMENTS)
-            ?: return this
-        return content.copy(common = content.common.copy(pendingAttachments = saved))
+        val common = content.common
+        return content.copy(
+            common = common.copy(
+                pendingAttachments = savedStateHandle[KEY_PENDING_ATTACHMENTS]
+                    ?: common.pendingAttachments,
+                removedAttachmentIds = savedStateHandle[KEY_REMOVED_ATTACHMENT_IDS]
+                    ?: common.removedAttachmentIds,
+            ),
+        )
     }
 
     private fun handleVaultTotpCodeReceive(action: VaultAddEditAction.Internal.TotpCodeReceive) {
@@ -2814,10 +2889,49 @@ class VaultAddEditViewModel @Inject constructor(
 
     // SecretDoor vaults have no organizations, so new items always go into the personal vault.
     @Suppress("MaxLineLength")
-    private suspend fun VaultAddEditState.ViewState.Content.createCipherForAddAndCloneItemStates(): CreateCipherResult =
-        vaultRepository.createCipher(
-            cipherView = toCipherView(clock = clock, isPremiumUser = state.hasPremium),
+    private suspend fun VaultAddEditState.ViewState.Content.createCipherForAddAndCloneItemStates(): CreateCipherResult {
+        val cipherView = toCipherView(clock = clock, isPremiumUser = state.hasPremium)
+        // A clone only gets the attachments that were not removed on this screen.
+        return vaultRepository.createCipher(
+            cipherView = cipherView.copy(
+                attachments = cipherView
+                    .attachments
+                    ?.filterNot { it.id in common.removedAttachmentIds },
+            ),
         )
+    }
+
+    /**
+     * Deletes the attachments removed on this screen from the saved item [cipherId]. Returns the
+     * names of the files that could not be removed.
+     */
+    private suspend fun deleteRemovedAttachments(
+        cipherId: String,
+        content: VaultAddEditState.ViewState.Content,
+    ): List<String> {
+        val removedIds = content.common.removedAttachmentIds
+        return content
+            .common
+            .originalCipher
+            ?.attachments
+            .orEmpty()
+            .filter { it.id in removedIds }
+            .mapNotNull { attachment ->
+                // Each deletion saves the item, so it is read again every time.
+                val cipherView = (vaultRepository.getCipher(cipherId) as? GetCipherResult.Success)
+                    ?.cipherView
+                    ?: return@mapNotNull attachment.fileName.orEmpty()
+                val result = vaultRepository.deleteCipherAttachment(
+                    cipherId = cipherId,
+                    attachmentId = requireNotNull(attachment.id),
+                    cipherView = cipherView,
+                )
+                when (result) {
+                    DeleteAttachmentResult.Success -> null
+                    is DeleteAttachmentResult.Error -> attachment.fileName.orEmpty()
+                }
+            }
+    }
 
     /**
      * Encrypts and attaches the files picked on this screen to the saved item [cipherId]. Returns
@@ -2852,14 +2966,32 @@ class VaultAddEditViewModel @Inject constructor(
     }
 
     /**
-     * Tells the screen shown after saving which picked files could not be attached.
+     * Tells the screen shown after saving which files could not be attached or removed.
      */
-    private fun relayFailedAttachments(failedAttachmentNames: List<String>) {
-        if (failedAttachmentNames.isEmpty()) return
+    private fun relayFailedAttachments(
+        failedAttachmentNames: List<String>,
+        failedRemovalNames: List<String> = emptyList(),
+    ) {
+        val messages = listOfNotNull(
+            failedAttachmentNames
+                .takeUnless { it.isEmpty() }
+                ?.let {
+                    BitwardenString.item_saved_but_these_files_could_not_be_attached_x
+                        .asText(it.joinToString())
+                },
+            failedRemovalNames
+                .takeUnless { it.isEmpty() }
+                ?.let {
+                    BitwardenString.item_saved_but_these_files_could_not_be_removed_x
+                        .asText(it.joinToString())
+                },
+        )
+        val message = messages.firstOrNull() ?: return
         snackbarRelayManager.sendSnackbarData(
             data = BitwardenSnackbarData(
-                message = BitwardenString.item_saved_but_these_files_could_not_be_attached_x
-                    .asText(failedAttachmentNames.joinToString()),
+                message = messages
+                    .drop(n = 1)
+                    .fold(message) { first, next -> first.concat("\n".asText(), next) },
             ),
             relay = SnackbarRelay.CIPHER_UPDATED,
         )
@@ -2971,6 +3103,13 @@ data class VaultAddEditState(
     val isAddItemMode: Boolean get() = vaultAddEditType is VaultAddEditType.AddItem
 
     /**
+     * Whether files can be attached. Saving a new passkey only stores the passkey, so files
+     * picked on that screen would be lost.
+     */
+    val areAttachmentsAvailable: Boolean
+        get() = createCredentialRequest?.createPublicKeyCredentialRequest == null
+
+    /**
      * Helper to determine if the UI should display the content in edit item mode.
      */
     val isEditItemMode: Boolean get() = vaultAddEditType is VaultAddEditType.EditItem
@@ -3025,7 +3164,6 @@ data class VaultAddEditState(
             ?.common
             ?.hasOrganizations
             ?: false
-
 
     /**
      * Enum representing the main type options for the vault, such as LOGIN, CARD, etc.
@@ -3116,7 +3254,24 @@ data class VaultAddEditState(
                 val canAssignToCollections: Boolean = true,
                 val archiveCalloutText: Text? = null,
                 val pendingAttachments: List<PendingAttachment> = emptyList(),
+                val removedAttachmentIds: List<String> = emptyList(),
             ) : Parcelable {
+
+                /**
+                 * The files already attached to the item, without the ones being removed.
+                 */
+                val savedAttachments: List<SavedAttachment>
+                    get() = originalCipher
+                        ?.attachments
+                        .orEmpty()
+                        .mapNotNull {
+                            SavedAttachment(
+                                id = it.id ?: return@mapNotNull null,
+                                fileName = it.fileName ?: return@mapNotNull null,
+                                sizeBytes = it.size?.toLongOrNull(),
+                            )
+                        }
+                        .filterNot { it.id in removedAttachmentIds }
 
                 /**
                  * Helper to provide the currently selected owner.
@@ -3513,6 +3668,19 @@ data class VaultAddEditState(
     }
 
     /**
+     * A file that is already attached to the item being edited or cloned.
+     *
+     * @property id The attachment's ID.
+     * @property fileName The file's name.
+     * @property sizeBytes The file's size, if known.
+     */
+    data class SavedAttachment(
+        val id: String,
+        val fileName: String,
+        val sizeBytes: Long?,
+    )
+
+    /**
      * A file picked on the add/edit screen that is attached when the item is saved.
      *
      * @property fileName The file's name.
@@ -3681,10 +3849,10 @@ sealed class VaultAddEditEvent {
     data object NavigateToChooseAttachmentFile : VaultAddEditEvent()
 
     /**
-     * Navigate to attachments screen.
+     * Navigate to the preview of an attached file.
      */
-    data class NavigateToAttachments(
-        val cipherId: String,
+    data class NavigateToPreviewAttachment(
+        val route: PreviewAttachmentRoute,
     ) : VaultAddEditEvent()
 
     /**
@@ -3694,7 +3862,6 @@ sealed class VaultAddEditEvent {
         val cipherId: String,
         val cipherType: VaultItemCipherType,
     ) : VaultAddEditEvent()
-
 
     /**
      * Navigates to the upgrade-to-Premium url.
@@ -3707,7 +3874,6 @@ sealed class VaultAddEditEvent {
      * Navigates to the in-app plan modal for premium upgrade.
      */
     data object NavigateToPlanModal : VaultAddEditEvent()
-
 
     /**
      * Navigate the user to the tooltip URI.
@@ -3808,6 +3974,27 @@ sealed class VaultAddEditAction {
         ) : Common()
 
         /**
+         * The user clicked a picked file to preview it.
+         */
+        data class PendingAttachmentClick(
+            val attachment: VaultAddEditState.PendingAttachment,
+        ) : Common()
+
+        /**
+         * The user clicked an attached file to preview it.
+         */
+        data class SavedAttachmentClick(
+            val attachment: VaultAddEditState.SavedAttachment,
+        ) : Common()
+
+        /**
+         * The user removed an attached file; it is deleted when the item is saved.
+         */
+        data class RemoveSavedAttachmentClick(
+            val attachment: VaultAddEditState.SavedAttachment,
+        ) : Common()
+
+        /**
          * Represents the action when the save button is clicked.
          */
         data object SaveClick : Common()
@@ -3828,15 +4015,9 @@ sealed class VaultAddEditAction {
         data object CameraPermissionSettingsClick : Common()
 
         /**
-         * The user has clicked the attachments overflow option.
-         */
-        data object AttachmentsClick : Common()
-
-        /**
          * The user has dismissed the initial autofill dialog.
          */
         data object InitialAutofillDialogDismissed : Common()
-
 
         /**
          * The user has clicked the archive overflow option.
@@ -4633,6 +4814,7 @@ sealed class VaultAddEditAction {
         data class UpdateCipherResultReceive(
             val updateCipherResult: UpdateCipherResult,
             val failedAttachmentNames: List<String> = emptyList(),
+            val failedRemovalNames: List<String> = emptyList(),
         ) : Internal()
 
         /**

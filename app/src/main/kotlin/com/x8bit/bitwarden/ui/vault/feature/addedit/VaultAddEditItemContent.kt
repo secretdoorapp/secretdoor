@@ -62,6 +62,7 @@ fun CoachMarkScope<AddEditItemCoachMark>.VaultAddEditContent(
     licenseItemTypeHandlers: VaultAddEditLicenseTypeHandlers,
     passportItemTypeHandlers: VaultAddEditPassportTypeHandlers,
     isCardScannerEnabled: Boolean,
+    areAttachmentsAvailable: Boolean,
     cardHolderNameFocusRequester: FocusRequester,
     modifier: Modifier = Modifier,
     lazyListState: LazyListState,
@@ -300,10 +301,12 @@ fun CoachMarkScope<AddEditItemCoachMark>.VaultAddEditContent(
             }
         }
 
-        vaultAddEditAttachments(
-            commonState = state.common,
-            commonTypeHandlers = commonTypeHandlers,
-        )
+        if (areAttachmentsAvailable) {
+            vaultAddEditAttachments(
+                commonState = state.common,
+                commonTypeHandlers = commonTypeHandlers,
+            )
+        }
 
         vaultAddEditAdditionalOptions(
             itemType = state.type,

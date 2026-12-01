@@ -1,6 +1,5 @@
 package com.x8bit.bitwarden.ui.vault.feature.item
 
-import android.net.Uri
 import android.os.Parcelable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -10,7 +9,6 @@ import com.bitwarden.core.data.repository.model.DataState
 import com.bitwarden.core.data.repository.util.combineDataStates
 import com.bitwarden.core.data.repository.util.mapNullable
 import com.bitwarden.core.util.persistentListOfNotNull
-import com.bitwarden.data.manager.file.FileManager
 import com.bitwarden.data.repository.util.baseIconUrl
 import com.bitwarden.data.repository.util.baseWebVaultUrlOrDefault
 import com.bitwarden.ui.platform.base.BackgroundEvent
@@ -41,7 +39,6 @@ import com.x8bit.bitwarden.data.vault.manager.model.VerificationCodeItem
 import com.x8bit.bitwarden.data.vault.repository.VaultRepository
 import com.x8bit.bitwarden.data.vault.repository.model.ArchiveCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.DeleteCipherResult
-import com.x8bit.bitwarden.data.vault.repository.model.DownloadAttachmentResult
 import com.x8bit.bitwarden.data.vault.repository.model.RestoreCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.UnarchiveCipherResult
 import com.x8bit.bitwarden.ui.platform.model.SnackbarRelay
@@ -67,11 +64,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
-import java.io.File
 import javax.inject.Inject
 
 private const val KEY_STATE = "state"
-private const val KEY_TEMP_ATTACHMENT = "tempAttachmentFile"
 private const val KEY_HAS_SHOWN_CREATED_SNACKBAR = "hasShownCreatedSnackbar"
 
 /**
@@ -96,7 +91,6 @@ class VaultItemViewModel @Inject constructor(
     private val clipboardManager: BitwardenClipboardManager,
     private val authRepository: AuthRepository,
     private val vaultRepository: VaultRepository,
-    private val fileManager: FileManager,
     private val environmentRepository: EnvironmentRepository,
     private val settingsRepository: SettingsRepository,
     private val snackbarRelayManager: SnackbarRelayManager<SnackbarRelay>,
@@ -117,15 +111,6 @@ class VaultItemViewModel @Inject constructor(
         )
     },
 ) {
-    /**
-     * Reference to a temporary attachment saved in cache.
-     */
-    private var temporaryAttachmentData: File?
-        get() = savedStateHandle[KEY_TEMP_ATTACHMENT]
-        set(value) {
-            savedStateHandle[KEY_TEMP_ATTACHMENT] = value
-        }
-
     /**
      * Whether the "item saved" snackbar has already been shown for this screen instance.
      */
@@ -330,23 +315,10 @@ class VaultItemViewModel @Inject constructor(
                 handleHiddenFieldVisibilityClicked(action)
             }
 
-            is VaultItemAction.Common.AttachmentDownloadClick -> {
-                handleAttachmentDownloadClick(action)
-            }
-
             is VaultItemAction.Common.AttachmentPreviewClick -> {
                 handleAttachmentPreviewClick(action)
             }
 
-            is VaultItemAction.Common.AttachmentFileLocationReceive -> {
-                handleAttachmentFileLocationReceive(action)
-            }
-
-            is VaultItemAction.Common.NoAttachmentFileLocationReceive -> {
-                handleNoAttachmentFileLocationReceive()
-            }
-
-            is VaultItemAction.Common.AttachmentsClick -> handleAttachmentsClick()
             is VaultItemAction.Common.CloneClick -> handleCloneClick()
             is VaultItemAction.Common.ConfirmDeleteClick -> handleConfirmDeleteClick()
             is VaultItemAction.Common.ConfirmRestoreClick -> handleConfirmRestoreClick()
@@ -436,31 +408,6 @@ class VaultItemViewModel @Inject constructor(
         }
     }
 
-    private fun handleAttachmentDownloadClick(
-        action: VaultItemAction.Common.AttachmentDownloadClick,
-    ) {
-        onContent { content ->
-            updateDialogState(
-                VaultItemState.DialogState.Loading(BitwardenString.downloading.asText()),
-            )
-
-            viewModelScope.launch {
-                val result = vaultRepository
-                    .downloadAttachment(
-                        cipherView = requireNotNull(content.common.currentCipher),
-                        attachmentId = action.attachment.id,
-                    )
-
-                trySendAction(
-                    VaultItemAction.Internal.AttachmentDecryptReceive(
-                        result = result,
-                        fileName = action.attachment.title,
-                    ),
-                )
-            }
-        }
-    }
-
     private fun handleAttachmentPreviewClick(
         action: VaultItemAction.Common.AttachmentPreviewClick,
     ) {
@@ -469,47 +416,8 @@ class VaultItemViewModel @Inject constructor(
                 cipherId = state.vaultItemId,
                 attachmentId = action.attachment.id,
                 fileName = action.attachment.title,
-                displaySize = action.attachment.displaySize,
-                isLargeFile = action.attachment.isLargeFile,
             ),
         )
-    }
-
-    private fun handleAttachmentFileLocationReceive(
-        action: VaultItemAction.Common.AttachmentFileLocationReceive,
-    ) {
-        dismissDialog()
-
-        val file = temporaryAttachmentData ?: return
-        viewModelScope.launch {
-            val result = fileManager
-                .fileToUri(
-                    fileUri = action.fileUri,
-                    file = file,
-                )
-            sendAction(
-                VaultItemAction.Internal.AttachmentFinishedSavingToDisk(
-                    isSaved = result,
-                    file = file,
-                ),
-            )
-        }
-    }
-
-    private fun handleNoAttachmentFileLocationReceive() {
-        viewModelScope.launch {
-            temporaryAttachmentData?.let { fileManager.delete(it) }
-        }
-
-        updateDialogState(
-            VaultItemState.DialogState.Generic(
-                BitwardenString.unable_to_save_attachment.asText(),
-            ),
-        )
-    }
-
-    private fun handleAttachmentsClick() {
-        sendEvent(VaultItemEvent.NavigateToAttachments(itemId = state.vaultItemId))
     }
 
     private fun handleCloneClick() {
@@ -549,7 +457,6 @@ class VaultItemViewModel @Inject constructor(
             trySendAction(VaultItemAction.Common.CloneClick)
         }
     }
-
 
     private fun handleConfirmDeleteClick() {
         onContent { content ->
@@ -1367,13 +1274,6 @@ class VaultItemViewModel @Inject constructor(
             is VaultItemAction.Internal.VaultDataReceive -> handleVaultDataReceive(action)
             is VaultItemAction.Internal.DeleteCipherReceive -> handleDeleteCipherReceive(action)
             is VaultItemAction.Internal.RestoreCipherReceive -> handleRestoreCipherReceive(action)
-            is VaultItemAction.Internal.AttachmentDecryptReceive -> {
-                handleAttachmentDecryptReceive(action)
-            }
-
-            is VaultItemAction.Internal.AttachmentFinishedSavingToDisk -> {
-                handleAttachmentFinishedSavingToDisk(action)
-            }
 
             is VaultItemAction.Internal.IsIconLoadingDisabledUpdateReceive -> {
                 handleIsIconLoadingDisabledUpdateReceive(action)
@@ -1562,45 +1462,6 @@ class VaultItemViewModel @Inject constructor(
                 )
                 sendEvent(VaultItemEvent.NavigateBack)
             }
-        }
-    }
-
-    private fun handleAttachmentDecryptReceive(
-        action: VaultItemAction.Internal.AttachmentDecryptReceive,
-    ) {
-        when (val result = action.result) {
-            is DownloadAttachmentResult.Failure -> {
-                updateDialogState(
-                    VaultItemState.DialogState.Generic(
-                        message = result.errorMessage?.asText()
-                            ?: BitwardenString.unable_to_download_file.asText(),
-                        error = result.error,
-                    ),
-                )
-            }
-
-            is DownloadAttachmentResult.Success -> {
-                temporaryAttachmentData = result.file
-                sendEvent(VaultItemEvent.NavigateToSelectAttachmentSaveLocation(action.fileName))
-            }
-        }
-    }
-
-    private fun handleAttachmentFinishedSavingToDisk(
-        action: VaultItemAction.Internal.AttachmentFinishedSavingToDisk,
-    ) {
-        viewModelScope.launch {
-            fileManager.delete(action.file)
-        }
-
-        if (action.isSaved) {
-            sendEvent(VaultItemEvent.ShowSnackbar(BitwardenString.save_attachment_success.asText()))
-        } else {
-            updateDialogState(
-                VaultItemState.DialogState.Generic(
-                    BitwardenString.unable_to_save_attachment.asText(),
-                ),
-            )
         }
     }
 
@@ -1982,10 +1843,7 @@ data class VaultItemState(
                 data class AttachmentItem(
                     val id: String,
                     val title: String,
-                    val displaySize: String,
-                    val url: String,
-                    val isLargeFile: Boolean,
-                    val isDownloadAllowed: Boolean,
+                    val sizeBytes: Long?,
                 ) : Parcelable
 
                 /**
@@ -2448,29 +2306,12 @@ sealed class VaultItemEvent {
     data object NavigateToPlanModal : VaultItemEvent()
 
     /**
-     * Navigates to the attachments screen.
-     */
-    data class NavigateToAttachments(
-        val itemId: String,
-    ) : VaultItemEvent()
-
-
-    /**
-     * Navigates to select a location where to save an attachment with the name [fileName].
-     */
-    data class NavigateToSelectAttachmentSaveLocation(
-        val fileName: String,
-    ) : VaultItemEvent()
-
-    /**
      * Navigates to preview the attachment.
      */
     data class NavigateToPreviewAttachment(
         val cipherId: String,
         val attachmentId: String,
         val fileName: String,
-        val displaySize: String,
-        val isLargeFile: Boolean,
     ) : VaultItemEvent()
 
     /**
@@ -2590,22 +2431,9 @@ sealed class VaultItemAction {
         ) : Common()
 
         /**
-         * The user has clicked the attachments button.
-         */
-        data object AttachmentsClick : Common()
-
-        /**
          * The user has clicked the clone button.
          */
         data object CloneClick : Common()
-
-
-        /**
-         * The user has clicked the download button.
-         */
-        data class AttachmentDownloadClick(
-            val attachment: VaultItemState.ViewState.Content.Common.AttachmentItem,
-        ) : Common()
 
         /**
          * The user has clicked the preview button.
@@ -2613,18 +2441,6 @@ sealed class VaultItemAction {
         data class AttachmentPreviewClick(
             val attachment: VaultItemState.ViewState.Content.Common.AttachmentItem,
         ) : Common()
-
-        /**
-         * The user has selected a location to save the file.
-         */
-        data class AttachmentFileLocationReceive(
-            val fileUri: Uri,
-        ) : Common()
-
-        /**
-         * The user skipped selecting a location for the attachment file.
-         */
-        data object NoAttachmentFileLocationReceive : Common()
 
         /**
          * The user confirmed cloning a cipher without its FIDO 2 credentials.
@@ -2959,23 +2775,6 @@ sealed class VaultItemAction {
          */
         data class RestoreCipherReceive(
             val result: RestoreCipherResult,
-        ) : Internal()
-
-        /**
-         * Indicates the attachment download and decryption is complete.
-         */
-        data class AttachmentDecryptReceive(
-            val result: DownloadAttachmentResult,
-            val fileName: String,
-        ) : Internal()
-
-        /**
-         * The attempt to save the temporary [file] attachment to disk has finished. [isSaved]
-         * indicates if it was successful.
-         */
-        data class AttachmentFinishedSavingToDisk(
-            val isSaved: Boolean,
-            val file: File,
         ) : Internal()
 
         /**

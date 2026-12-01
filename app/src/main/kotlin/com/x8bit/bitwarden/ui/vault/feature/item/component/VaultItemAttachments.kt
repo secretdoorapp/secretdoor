@@ -14,6 +14,7 @@ import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
 import com.bitwarden.ui.platform.base.util.toListItemCardStyle
 import com.bitwarden.ui.platform.components.header.BitwardenListHeaderText
 import com.bitwarden.ui.platform.resource.BitwardenString
+import com.x8bit.bitwarden.ui.vault.feature.attachments.component.AttachmentRow
 import com.x8bit.bitwarden.ui.vault.feature.item.VaultItemState
 import com.x8bit.bitwarden.ui.vault.feature.item.handlers.VaultCommonItemTypeHandlers
 import kotlinx.collections.immutable.ImmutableList
@@ -45,11 +46,12 @@ fun LazyListScope.vaultItemAttachments(
         items = attachments,
         key = { index, _ -> "attachment_$index" },
     ) { index, attachmentItem ->
-        VaultItemAttachment(
-            attachmentItem = attachmentItem,
-            onAttachmentDownloadClick = vaultCommonItemTypeHandlers.onAttachmentDownloadClick,
-            onAttachmentPreviewClick = vaultCommonItemTypeHandlers.onAttachmentPreviewClick,
-            onUpgradeToPremiumClick = vaultCommonItemTypeHandlers.onUpgradeToPremiumClick,
+        AttachmentRow(
+            fileName = attachmentItem.title,
+            sizeBytes = attachmentItem.sizeBytes,
+            onClick = {
+                vaultCommonItemTypeHandlers.onAttachmentPreviewClick(attachmentItem)
+            },
             cardStyle = attachments.toListItemCardStyle(index = index),
             modifier = Modifier
                 .testTag(tag = "CipherAttachment")

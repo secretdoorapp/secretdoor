@@ -34,6 +34,12 @@ interface FileManager {
     suspend fun streamFileToCache(stream: InputStream): Result<File>
 
     /**
+     * Copies the content at [uri] to a new, uniquely named file in cache. A successful [Result]
+     * will contain the [File] reference.
+     */
+    suspend fun uriToCache(uri: Uri): Result<File>
+
+    /**
      * Writes an existing [file] to a [fileUri]. `true` will be returned if the file was
      * successfully saved.
      */

@@ -49,8 +49,6 @@ import com.x8bit.bitwarden.ui.tools.feature.generator.passwordhistory.passwordHi
 import com.x8bit.bitwarden.ui.vault.feature.addedit.VaultAddEditRoute
 import com.x8bit.bitwarden.ui.vault.feature.addedit.navigateToVaultAddEdit
 import com.x8bit.bitwarden.ui.vault.feature.addedit.vaultAddEditDestination
-import com.x8bit.bitwarden.ui.vault.feature.attachments.attachmentDestination
-import com.x8bit.bitwarden.ui.vault.feature.attachments.navigateToAttachment
 import com.x8bit.bitwarden.ui.vault.feature.attachments.preview.navigateToPreviewAttachment
 import com.x8bit.bitwarden.ui.vault.feature.attachments.preview.previewAttachmentDestination
 import com.x8bit.bitwarden.ui.vault.feature.cardscanner.cardScanDestination
@@ -167,7 +165,7 @@ fun NavGraphBuilder.vaultUnlockedGraph(
             },
             onNavigateBack = { navController.popBackStack() },
             onNavigateToGeneratorModal = { navController.navigateToGeneratorModal(mode = it) },
-            onNavigateToAttachments = { navController.navigateToAttachment(it) },
+            onNavigateToPreviewAttachment = { navController.navigateToPreviewAttachment(it) },
             onNavigateToPlan = { navController.navigateToPlanModal() },
             onCloseAndNavigateToVaultItem = { cipherId, cipherType ->
                 navController.navigateToVaultItem(
@@ -183,7 +181,6 @@ fun NavGraphBuilder.vaultUnlockedGraph(
         vaultItemDestination(
             onNavigateBack = { navController.popBackStack() },
             onNavigateToVaultEditItem = { navController.navigateToVaultAddEdit(it) },
-            onNavigateToAttachments = { navController.navigateToAttachment(it) },
             onNavigateToPasswordHistory = {
                 navController.navigateToPasswordHistory(
                     passwordHistoryMode = GeneratorPasswordHistoryMode.Item(itemId = it),
@@ -230,11 +227,6 @@ fun NavGraphBuilder.vaultUnlockedGraph(
             onNavigateBack = { navController.popBackStack() },
             onNavigateToEditCipher = { navController.navigateToVaultAddEdit(it) },
             onNavigateToViewCipher = { navController.navigateToVaultItem(it) },
-            onNavigateToPlan = { navController.navigateToPlanModal() },
-        )
-        attachmentDestination(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToPreviewAttachment = { navController.navigateToPreviewAttachment(it) },
             onNavigateToPlan = { navController.navigateToPlanModal() },
         )
         setupUnlockDestination(

@@ -49,7 +49,6 @@ fun SavedStateHandle.toVaultItemArgs(): VaultItemArgs {
 fun NavGraphBuilder.vaultItemDestination(
     onNavigateBack: () -> Unit,
     onNavigateToVaultEditItem: (args: VaultAddEditArgs) -> Unit,
-    onNavigateToAttachments: (vaultItemId: String) -> Unit,
     onNavigateToPasswordHistory: (vaultItemId: String) -> Unit,
     onNavigateToPreviewAttachment: (route: PreviewAttachmentRoute) -> Unit,
     onNavigateToPlan: () -> Unit,
@@ -58,7 +57,6 @@ fun NavGraphBuilder.vaultItemDestination(
         VaultItemScreen(
             onNavigateBack = onNavigateBack,
             onNavigateToVaultAddEditItem = onNavigateToVaultEditItem,
-            onNavigateToAttachments = onNavigateToAttachments,
             onNavigateToPasswordHistory = onNavigateToPasswordHistory,
             onNavigateToPreviewAttachment = onNavigateToPreviewAttachment,
             onNavigateToPlan = onNavigateToPlan,

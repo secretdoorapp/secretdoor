@@ -10,25 +10,26 @@ import kotlinx.serialization.Serializable
 
 /**
  * The type-safe route for the preview attachment screen.
+ *
+ * The file is either an attachment of a saved item, identified by [cipherId] and [attachmentId],
+ * or a file picked but not saved yet, read from [fileUri].
  */
 @Serializable
 data class PreviewAttachmentRoute(
-    val cipherId: String,
-    val attachmentId: String,
     val fileName: String,
-    val displaySize: String,
-    val isLargeFile: Boolean,
+    val cipherId: String? = null,
+    val attachmentId: String? = null,
+    val fileUri: String? = null,
 )
 
 /**
  * Class to retrieve arguments from the [SavedStateHandle].
  */
 data class PreviewAttachmentArgs(
-    val cipherId: String,
-    val attachmentId: String,
     val fileName: String,
-    val displaySize: String,
-    val isLargeFile: Boolean,
+    val cipherId: String?,
+    val attachmentId: String?,
+    val fileUri: String?,
 )
 
 /**
@@ -37,11 +38,10 @@ data class PreviewAttachmentArgs(
 fun SavedStateHandle.toPreviewAttachmentArgs(): PreviewAttachmentArgs {
     val route = this.toRoute<PreviewAttachmentRoute>()
     return PreviewAttachmentArgs(
+        fileName = route.fileName,
         cipherId = route.cipherId,
         attachmentId = route.attachmentId,
-        fileName = route.fileName,
-        displaySize = route.displaySize,
-        isLargeFile = route.isLargeFile,
+        fileUri = route.fileUri,
     )
 }
 

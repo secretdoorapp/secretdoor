@@ -115,6 +115,10 @@ import io.mockk.mockkStatic
 import io.mockk.runs
 import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
+import com.bitwarden.vault.AttachmentView
+import com.x8bit.bitwarden.data.vault.repository.model.DeleteAttachmentResult
+import com.x8bit.bitwarden.ui.vault.feature.attachments.preview.PreviewAttachmentRoute
+import io.mockk.slot
 import io.mockk.verify
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -137,6 +141,7 @@ import java.time.ZoneOffset
 import java.util.UUID
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 
 @Suppress("LargeClass")
 class VaultAddEditViewModelTest : BaseViewModelTest() {
@@ -594,26 +599,6 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun `AttachmentsClick should emit NavigateToAttachments`() = runTest {
-        val vaultAddEditType = VaultAddEditType.EditItem(DEFAULT_ITEM_ID)
-        val initState = createVaultAddItemState(vaultAddEditType = vaultAddEditType)
-        val viewModel = createAddVaultItemViewModel(
-            savedStateHandle = createSavedStateHandleWithState(
-                state = initState,
-                vaultAddEditType = vaultAddEditType,
-                vaultItemCipherType = VaultItemCipherType.LOGIN,
-            ),
-        )
-        viewModel.eventFlow.test {
-            viewModel.trySendAction(VaultAddEditAction.Common.AttachmentsClick)
-            assertEquals(
-                VaultAddEditEvent.NavigateToAttachments(DEFAULT_ITEM_ID),
-                awaitItem(),
-            )
-        }
-    }
-
-    @Test
     @Suppress("MaxLineLength")
     fun `ConfirmDeleteClick with DeleteCipherResult Success should emit send snackbar event and NavigateBack`() =
         runTest {
@@ -881,7 +866,7 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
     fun `AttachmentFileReceive with a file over 100 MB should show an error`() {
         val viewModel = createAddVaultItemViewModel()
         val fileData = FileData(
-            fileName = "movie.mp4",
+            fileName = "scan.pdf",
             uri = attachmentUri,
             sizeBytes = 100L * 1024 * 1024 + 1,
         )
@@ -893,6 +878,29 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
             VaultAddEditState.DialogState.Generic(
                 title = BitwardenString.an_error_has_occurred.asText(),
                 message = BitwardenString.max_file_size.asText(),
+            ),
+            viewModel.stateFlow.value.dialog,
+        )
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["notes.docx", "list.txt", "drawing.svg", "scan"])
+    fun `AttachmentFileReceive with a file that is not a picture or PDF should show an error`(
+        fileName: String,
+    ) {
+        val viewModel = createAddVaultItemViewModel()
+        val fileData = FileData(fileName = fileName, uri = attachmentUri, sizeBytes = 42L)
+
+        viewModel.trySendAction(VaultAddEditAction.Common.AttachmentFileReceive(fileData))
+
+        assertEquals(
+            emptyList<VaultAddEditState.PendingAttachment>(),
+            viewModel.pendingAttachments(),
+        )
+        assertEquals(
+            VaultAddEditState.DialogState.Generic(
+                title = BitwardenString.an_error_has_occurred.asText(),
+                message = BitwardenString.only_pictures_and_pdf_files_can_be_attached.asText(),
             ),
             viewModel.stateFlow.value.dialog,
         )
@@ -1003,6 +1011,149 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
                 )
             }
         }
+
+    @Test
+    fun `PendingAttachmentClick should preview the picked file`() = runTest {
+        val viewModel = createAddVaultItemViewModel()
+
+        viewModel.eventFlow.test {
+            viewModel.trySendAction(
+                VaultAddEditAction.Common.PendingAttachmentClick(scanAttachment()),
+            )
+            assertEquals(
+                VaultAddEditEvent.NavigateToPreviewAttachment(
+                    route = PreviewAttachmentRoute(
+                        fileName = "scan.png",
+                        fileUri = attachmentUri.toString(),
+                    ),
+                ),
+                awaitItem(),
+            )
+        }
+    }
+
+    @Test
+    fun `in edit mode, the attached files should be listed and previewed`() = runTest {
+        val savedStateHandle = createEditSavedStateHandle(VaultItemCipherType.PASSPORT)
+        loadVaultItem(VaultItemCipherType.PASSPORT)
+        val viewModel = createAddVaultItemViewModel(savedStateHandle)
+
+        assertEquals(listOf(savedAttachment()), viewModel.savedAttachments())
+        viewModel.eventFlow.test {
+            viewModel.trySendAction(
+                VaultAddEditAction.Common.SavedAttachmentClick(savedAttachment()),
+            )
+            assertEquals(
+                VaultAddEditEvent.NavigateToPreviewAttachment(
+                    route = PreviewAttachmentRoute(
+                        fileName = "mockFileName-1",
+                        cipherId = "mockId-1",
+                        attachmentId = "mockId-1",
+                    ),
+                ),
+                awaitItem(),
+            )
+        }
+    }
+
+    @Test
+    fun `a removed attachment should only be deleted once the item is saved`() = runTest {
+        val savedStateHandle = createEditSavedStateHandle(VaultItemCipherType.PASSPORT)
+        loadVaultItem(VaultItemCipherType.PASSPORT)
+        val viewModel = createAddVaultItemViewModel(savedStateHandle)
+        coEvery { vaultRepository.updateCipher(any(), any()) } returns UpdateCipherResult.Success
+        coEvery {
+            vaultRepository.deleteCipherAttachment(any(), any(), any())
+        } returns DeleteAttachmentResult.Success
+
+        viewModel.trySendAction(
+            VaultAddEditAction.Common.RemoveSavedAttachmentClick(savedAttachment()),
+        )
+
+        assertEquals(emptyList<VaultAddEditState.SavedAttachment>(), viewModel.savedAttachments())
+        coVerify(exactly = 0) { vaultRepository.deleteCipherAttachment(any(), any(), any()) }
+        val recreated = createAddVaultItemViewModel(savedStateHandle)
+        assertEquals(emptyList<VaultAddEditState.SavedAttachment>(), recreated.savedAttachments())
+
+        recreated.trySendAction(VaultAddEditAction.Common.SaveClick)
+
+        coVerify(exactly = 1) {
+            vaultRepository.deleteCipherAttachment(
+                cipherId = DEFAULT_ITEM_ID,
+                attachmentId = "mockId-1",
+                cipherView = any(),
+            )
+        }
+    }
+
+    @Suppress("MaxLineLength")
+    @Test
+    fun `in edit mode, SaveClick with a failed removal should only send the failure message`() =
+        runTest {
+            val savedStateHandle = createEditSavedStateHandle(VaultItemCipherType.PASSPORT)
+            loadVaultItem(VaultItemCipherType.PASSPORT)
+            val viewModel = createAddVaultItemViewModel(savedStateHandle)
+            coEvery {
+                vaultRepository.updateCipher(any(), any())
+            } returns UpdateCipherResult.Success
+            coEvery {
+                vaultRepository.deleteCipherAttachment(any(), any(), any())
+            } returns DeleteAttachmentResult.Error(error = Throwable("Fail"))
+            viewModel.trySendAction(
+                VaultAddEditAction.Common.RemoveSavedAttachmentClick(savedAttachment()),
+            )
+
+            viewModel.eventFlow.test {
+                viewModel.trySendAction(VaultAddEditAction.Common.SaveClick)
+                assertEquals(VaultAddEditEvent.NavigateBack, awaitItem())
+            }
+
+            verify(exactly = 1) {
+                snackbarRelayManager.sendSnackbarData(data = any(), relay = any())
+            }
+            verify {
+                snackbarRelayManager.sendSnackbarData(
+                    data = BitwardenSnackbarData(
+                        message = BitwardenString
+                            .item_saved_but_these_files_could_not_be_removed_x
+                            .asText("mockFileName-1"),
+                    ),
+                    relay = SnackbarRelay.CIPHER_UPDATED,
+                )
+            }
+        }
+
+    @Test
+    fun `in clone mode, a removed attachment should not be copied to the new item`() = runTest {
+        val savedStateHandle = createSavedStateHandleWithState(
+            state = null,
+            vaultAddEditType = VaultAddEditType.CloneItem(DEFAULT_ITEM_ID),
+            vaultItemCipherType = VaultItemCipherType.PASSPORT,
+        )
+        every { resourceManager.getString(BitwardenString.clone) } returns "Clone"
+        loadVaultItem(VaultItemCipherType.PASSPORT)
+        val viewModel = createAddVaultItemViewModel(savedStateHandle)
+        assertEquals(listOf(savedAttachment()), viewModel.savedAttachments())
+        val cipherViewSlot = slot<CipherView>()
+        coEvery {
+            vaultRepository.createCipher(capture(cipherViewSlot))
+        } returns CreateCipherResult.Success(cipherId = "newId")
+
+        viewModel.trySendAction(
+            VaultAddEditAction.Common.RemoveSavedAttachmentClick(savedAttachment()),
+        )
+        viewModel.trySendAction(VaultAddEditAction.Common.SaveClick)
+
+        assertEquals(emptyList<AttachmentView>(), cipherViewSlot.captured.attachments)
+        coVerify(exactly = 0) { vaultRepository.deleteCipherAttachment(any(), any(), any()) }
+    }
+
+    private fun savedAttachment(): VaultAddEditState.SavedAttachment =
+        VaultAddEditState.SavedAttachment(
+            id = "mockId-1",
+            fileName = "mockFileName-1",
+            sizeBytes = 1L,
+        )
 
     private fun scanFileData(): FileData =
         FileData(fileName = "scan.png", uri = attachmentUri, sizeBytes = 42L)
@@ -3314,7 +3465,6 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
                         isVisible = true,
                     ),
                 )
-
             }
 
         @Suppress("MaxLineLength")
@@ -4915,7 +5065,6 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
             viewModel.trySendAction(
                 VaultAddEditAction.ItemType.CardType.NumberVisibilityChange(isVisible = true),
             )
-
         }
 
     @Suppress("MaxLineLength")
@@ -4932,7 +5081,6 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
             viewModel.trySendAction(
                 VaultAddEditAction.ItemType.CardType.SecurityCodeVisibilityChange(isVisible = true),
             )
-
         }
 
     @Nested
@@ -5512,7 +5660,6 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
                 viewModel.trySendAction(
                     VaultAddEditAction.Common.HiddenFieldVisibilityChange(isVisible = true),
                 )
-
             }
 
         @Test
@@ -6930,6 +7077,9 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
 private const val TEST_ID = "testId"
 
 private const val DEFAULT_ITEM_ID: String = "mockId-1"
+
+private fun VaultAddEditViewModel.savedAttachments(): List<VaultAddEditState.SavedAttachment> =
+    (stateFlow.value.viewState as VaultAddEditState.ViewState.Content).common.savedAttachments
 
 private fun VaultAddEditViewModel.pendingAttachments(): List<VaultAddEditState.PendingAttachment> =
     (stateFlow.value.viewState as VaultAddEditState.ViewState.Content).common.pendingAttachments

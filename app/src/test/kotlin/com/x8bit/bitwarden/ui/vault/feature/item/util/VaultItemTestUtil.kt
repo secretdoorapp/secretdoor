@@ -240,11 +240,8 @@ fun createCommonContent(
             attachments = persistentListOf(
                 VaultItemState.ViewState.Content.Common.AttachmentItem(
                     id = "attachment-id",
-                    displaySize = "11 MB",
-                    isLargeFile = true,
-                    isDownloadAllowed = isPremiumUser,
-                    url = "https://example.com",
                     title = "test.mp4",
+                    sizeBytes = 11_000_000L,
                 ),
             ),
             canDelete = true,

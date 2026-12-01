@@ -43,6 +43,9 @@ data class VaultAddEditCommonHandlers(
     val onDismissBottomSheet: () -> Unit,
     val onAddAttachmentClick: () -> Unit,
     val onRemovePendingAttachmentClick: (VaultAddEditState.PendingAttachment) -> Unit,
+    val onPendingAttachmentClick: (VaultAddEditState.PendingAttachment) -> Unit,
+    val onSavedAttachmentClick: (VaultAddEditState.SavedAttachment) -> Unit,
+    val onRemoveSavedAttachmentClick: (VaultAddEditState.SavedAttachment) -> Unit,
 ) {
     @Suppress("UndocumentedPublicClass")
     companion object {
@@ -60,6 +63,21 @@ data class VaultAddEditCommonHandlers(
                 onRemovePendingAttachmentClick = {
                     viewModel.trySendAction(
                         VaultAddEditAction.Common.RemovePendingAttachmentClick(attachment = it),
+                    )
+                },
+                onPendingAttachmentClick = {
+                    viewModel.trySendAction(
+                        VaultAddEditAction.Common.PendingAttachmentClick(attachment = it),
+                    )
+                },
+                onSavedAttachmentClick = {
+                    viewModel.trySendAction(
+                        VaultAddEditAction.Common.SavedAttachmentClick(attachment = it),
+                    )
+                },
+                onRemoveSavedAttachmentClick = {
+                    viewModel.trySendAction(
+                        VaultAddEditAction.Common.RemoveSavedAttachmentClick(attachment = it),
                     )
                 },
                 onNameTextChange = { newName ->

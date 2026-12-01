@@ -78,6 +78,8 @@ import com.x8bit.bitwarden.ui.vault.model.VaultCardBrand
 import com.x8bit.bitwarden.ui.vault.model.VaultCardExpirationMonth
 import com.x8bit.bitwarden.ui.vault.model.VaultIdentityTitle
 import com.x8bit.bitwarden.ui.vault.model.VaultItemCipherType
+import com.x8bit.bitwarden.ui.vault.feature.attachments.preview.PreviewAttachmentRoute
+import com.x8bit.bitwarden.ui.vault.feature.attachments.util.ATTACHMENT_MIME_TYPES
 import io.mockk.every
 import io.mockk.invoke
 import io.mockk.just
@@ -100,7 +102,7 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
     private var onNavigateQrCodeScanScreenCalled = false
     private var onNavigateToManualCodeEntryScreenCalled = false
     private var onNavigateToGeneratorModalType: GeneratorMode.Modal? = null
-    private var onNavigateToAttachmentsId: String? = null
+    private var onNavigateToPreviewAttachmentRoute: PreviewAttachmentRoute? = null
     private var onCloseAndNavigateToVaultItemId: String? = null
     private var onCloseAndNavigateToVaultItemType: VaultItemCipherType? = null
     private var onNavigateToCardScanScreenCalled = false
@@ -143,7 +145,7 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
                     onNavigateToManualCodeEntryScreenCalled = true
                 },
                 onNavigateToGeneratorModal = { onNavigateToGeneratorModalType = it },
-                onNavigateToAttachments = { onNavigateToAttachmentsId = it },
+                onNavigateToPreviewAttachment = { onNavigateToPreviewAttachmentRoute = it },
                 onNavigateToCardScanScreen = { onNavigateToCardScanScreenCalled = true },
                 onNavigateToPlan = { onNavigateToPlanCalled = true },
                 onCloseAndNavigateToVaultItem = { id, type ->
@@ -259,10 +261,52 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
     }
 
     @Test
-    fun `on NavigateToAttachments event should invoke onNavigateToAttachments`() {
-        val cipherId = "cipherId-1234"
-        mutableEventFlow.tryEmit(VaultAddEditEvent.NavigateToAttachments(cipherId))
-        assertEquals(cipherId, onNavigateToAttachmentsId)
+    fun `on NavigateToChooseAttachmentFile should open the picker for pictures and PDFs`() {
+        mutableEventFlow.tryEmit(VaultAddEditEvent.NavigateToChooseAttachmentFile)
+
+        verify(exactly = 1) {
+            intentManager.createOpenDocumentIntent(mimeTypes = ATTACHMENT_MIME_TYPES)
+        }
+    }
+
+    @Test
+    fun `on NavigateToPreviewAttachment event should invoke onNavigateToPreviewAttachment`() {
+        val route = PreviewAttachmentRoute(fileName = "scan.pdf", fileUri = "content://scan")
+        mutableEventFlow.tryEmit(VaultAddEditEvent.NavigateToPreviewAttachment(route))
+        assertEquals(route, onNavigateToPreviewAttachmentRoute)
+    }
+
+    @Test
+    fun `attached files should be listed and send actions when clicked or removed`() {
+        mutableStateFlow.update {
+            it.copy(
+                vaultAddEditType = VaultAddEditType.EditItem(vaultItemId = "mockId-1"),
+                viewState = VaultAddEditState.ViewState.Content(
+                    common = VaultAddEditState.ViewState.Content.Common(
+                        originalCipher = createMockCipherView(1),
+                    ),
+                    type = VaultAddEditState.ViewState.Content.ItemType.SecureNotes,
+                    isIndividualVaultDisabled = false,
+                ),
+            )
+        }
+        val attachment = VaultAddEditState.SavedAttachment(
+            id = "mockId-1",
+            fileName = "mockFileName-1",
+            sizeBytes = 1L,
+        )
+
+        composeTestRule.onNodeWithTextAfterScroll("mockFileName-1").performClick()
+        composeTestRule
+            .onNodeWithContentDescriptionAfterScroll("Remove")
+            .performClick()
+
+        verify(exactly = 1) {
+            viewModel.trySendAction(VaultAddEditAction.Common.SavedAttachmentClick(attachment))
+            viewModel.trySendAction(
+                VaultAddEditAction.Common.RemoveSavedAttachmentClick(attachment),
+            )
+        }
     }
 
     @Test
@@ -4366,7 +4410,7 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
         composeTestRule
             .onAllNodesWithText("Attachments")
             .filterToOne(hasAnyAncestor(isPopup()))
-            .assertIsDisplayed()
+            .assertDoesNotExist()
 
         composeTestRule
             .onAllNodesWithText("Shared folders")
@@ -4408,7 +4452,7 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
         composeTestRule
             .onAllNodesWithText("Attachments")
             .filterToOne(hasAnyAncestor(isPopup()))
-            .assertIsDisplayed()
+            .assertDoesNotExist()
 
         composeTestRule
             .onAllNodesWithText("Move")

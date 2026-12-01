@@ -7,6 +7,7 @@ import androidx.navigation.NavOptions
 import androidx.navigation.toRoute
 import com.bitwarden.ui.platform.base.util.composableWithSlideTransitions
 import com.x8bit.bitwarden.ui.tools.feature.generator.model.GeneratorMode
+import com.x8bit.bitwarden.ui.vault.feature.attachments.preview.PreviewAttachmentRoute
 import com.x8bit.bitwarden.ui.vault.model.VaultAddEditType
 import com.x8bit.bitwarden.ui.vault.model.VaultItemCipherType
 import kotlinx.serialization.Serializable
@@ -101,7 +102,7 @@ fun NavGraphBuilder.vaultAddEditDestination(
     onNavigateToQrCodeScanScreen: () -> Unit,
     onNavigateToCardScanScreen: () -> Unit,
     onNavigateToGeneratorModal: (GeneratorMode.Modal) -> Unit,
-    onNavigateToAttachments: (cipherId: String) -> Unit,
+    onNavigateToPreviewAttachment: (route: PreviewAttachmentRoute) -> Unit,
     onNavigateToPlan: () -> Unit,
     onCloseAndNavigateToVaultItem: (cipherId: String, cipherType: VaultItemCipherType) -> Unit,
 ) {
@@ -112,7 +113,7 @@ fun NavGraphBuilder.vaultAddEditDestination(
             onNavigateToQrCodeScanScreen = onNavigateToQrCodeScanScreen,
             onNavigateToCardScanScreen = onNavigateToCardScanScreen,
             onNavigateToGeneratorModal = onNavigateToGeneratorModal,
-            onNavigateToAttachments = onNavigateToAttachments,
+            onNavigateToPreviewAttachment = onNavigateToPreviewAttachment,
             onNavigateToPlan = onNavigateToPlan,
             onCloseAndNavigateToVaultItem = onCloseAndNavigateToVaultItem,
         )

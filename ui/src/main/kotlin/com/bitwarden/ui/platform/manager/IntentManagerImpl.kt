@@ -217,6 +217,12 @@ internal class IntentManagerImpl(
         return chooserIntent
     }
 
+    override fun createOpenDocumentIntent(mimeTypes: List<String>): Intent =
+        Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")
+            .putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toTypedArray())
+
     override fun createDocumentIntent(fileName: String): Intent =
         Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             // Attempt to get the MIME type from the file extension

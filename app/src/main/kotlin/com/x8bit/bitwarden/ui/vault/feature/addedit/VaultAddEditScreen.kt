@@ -101,6 +101,8 @@ import com.x8bit.bitwarden.ui.vault.feature.addedit.handlers.VaultAddEditLoginTy
 import com.x8bit.bitwarden.ui.vault.feature.addedit.handlers.VaultAddEditSshKeyTypeHandlers
 import com.x8bit.bitwarden.ui.vault.feature.addedit.handlers.VaultAddEditUserVerificationHandlers
 import com.x8bit.bitwarden.ui.vault.feature.addedit.handlers.rememberVaultAddEditPassportTypeHandlers
+import com.x8bit.bitwarden.ui.vault.feature.attachments.preview.PreviewAttachmentRoute
+import com.x8bit.bitwarden.ui.vault.feature.attachments.util.ATTACHMENT_MIME_TYPES
 import com.x8bit.bitwarden.ui.vault.model.VaultItemCipherType
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -125,7 +127,7 @@ fun VaultAddEditScreen(
     biometricsManager: BiometricsManager = LocalBiometricsManager.current,
     onNavigateToManualCodeEntryScreen: () -> Unit,
     onNavigateToGeneratorModal: (GeneratorMode.Modal) -> Unit,
-    onNavigateToAttachments: (cipherId: String) -> Unit,
+    onNavigateToPreviewAttachment: (route: PreviewAttachmentRoute) -> Unit,
     onNavigateToPlan: () -> Unit,
     onCloseAndNavigateToVaultItem: (cipherId: String, cipherType: VaultItemCipherType) -> Unit,
 ) {
@@ -151,7 +153,7 @@ fun VaultAddEditScreen(
         when (event) {
             VaultAddEditEvent.NavigateToChooseAttachmentFile -> {
                 attachmentFileLauncher.launch(
-                    intentManager.createFileChooserIntent(withCameraIntents = false),
+                    intentManager.createOpenDocumentIntent(mimeTypes = ATTACHMENT_MIME_TYPES),
                 )
             }
 
@@ -171,11 +173,13 @@ fun VaultAddEditScreen(
                 onNavigateToGeneratorModal(event.generatorMode)
             }
 
-            is VaultAddEditEvent.NavigateToAttachments -> onNavigateToAttachments(event.cipherId)
+            is VaultAddEditEvent.NavigateToPreviewAttachment -> {
+                onNavigateToPreviewAttachment(event.route)
+            }
+
             is VaultAddEditEvent.CloseAndNavigateToVaultItem -> {
                 onCloseAndNavigateToVaultItem(event.cipherId, event.cipherType)
             }
-
 
             VaultAddEditEvent.ExitApp -> exitManager.exitApplication()
             VaultAddEditEvent.NavigateBack -> onNavigateBack.invoke()
@@ -390,15 +394,6 @@ fun VaultAddEditScreen(
                         BitwardenOverflowActionItem(
                             menuItemDataList = persistentListOfNotNull(
                                 OverflowMenuItemData(
-                                    text = stringResource(id = BitwardenString.attachments),
-                                    onClick = {
-                                        viewModel.trySendAction(
-                                            VaultAddEditAction.Common.AttachmentsClick,
-                                        )
-                                    },
-                                )
-                                    .takeUnless { state.isAddItemMode },
-                                OverflowMenuItemData(
                                     text = stringResource(id = BitwardenString.archive_verb),
                                     onClick = archiveClickAction,
                                 )
@@ -438,6 +433,7 @@ fun VaultAddEditScreen(
                         licenseItemTypeHandlers = licenseItemTypeHandlers,
                         passportItemTypeHandlers = passportItemTypeHandlers,
                         isCardScannerEnabled = state.isCardScannerEnabled,
+                        areAttachmentsAvailable = state.areAttachmentsAvailable,
                         cardHolderNameFocusRequester = cardHolderNameFocusRequester,
                         lazyListState = lazyListState,
                         onPreviousCoachMark = {

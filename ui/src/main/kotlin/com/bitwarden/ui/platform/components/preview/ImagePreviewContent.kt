@@ -1,7 +1,7 @@
 package com.bitwarden.ui.platform.components.preview
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
@@ -25,6 +25,7 @@ import com.bitwarden.ui.platform.resource.BitwardenString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 private const val MAX_ZOOM_SCALE = 5f
 private const val MIN_ZOOM_SCALE = 1f
@@ -90,38 +91,33 @@ fun ImagePreviewContent(
     }
 }
 
+/**
+ * Decodes the image in [file], scaled down if it is much larger than the screen needs. Unlike
+ * [android.graphics.BitmapFactory], this applies the EXIF orientation, so camera photos are shown
+ * the right way up. Returns `null` if the file is not an image that can be decoded.
+ */
 private fun decodeDownsampledBitmap(
     file: File,
-    reqWidth: Int = TARGET_BITMAP_SIZE,
-    reqHeight: Int = TARGET_BITMAP_SIZE,
-): Bitmap? {
-    val options = BitmapFactory.Options().apply {
-        inJustDecodeBounds = true
-    }
-    BitmapFactory.decodeFile(file.path, options)
-
-    options.inSampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
-    options.inJustDecodeBounds = false
-
-    return BitmapFactory.decodeFile(file.path, options)
-}
-
-private fun calculateInSampleSize(
-    options: BitmapFactory.Options,
-    reqWidth: Int,
-    reqHeight: Int,
-): Int {
-    val (height: Int, width: Int) = options.run { outHeight to outWidth }
-    var inSampleSize = 1
-
-    if (height > reqHeight || width > reqWidth) {
-        val halfHeight: Int = height / 2
-        val halfWidth: Int = width / 2
-
-        while (halfHeight / inSampleSize >= reqHeight && halfWidth / inSampleSize >= reqWidth) {
-            inSampleSize *= 2
+    reqSize: Int = TARGET_BITMAP_SIZE,
+): Bitmap? =
+    try {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
+            decoder.setTargetSampleSize(
+                calculateSampleSize(
+                    width = info.size.width,
+                    height = info.size.height,
+                    reqSize = reqSize,
+                ),
+            )
         }
+    } catch (_: IOException) {
+        null
     }
 
-    return inSampleSize
+private fun calculateSampleSize(width: Int, height: Int, reqSize: Int): Int {
+    var sampleSize = 1
+    while (maxOf(width, height) / (sampleSize * 2) >= reqSize) {
+        sampleSize *= 2
+    }
+    return sampleSize
 }

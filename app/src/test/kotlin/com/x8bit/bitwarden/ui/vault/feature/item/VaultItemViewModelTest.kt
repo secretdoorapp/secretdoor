@@ -7,7 +7,6 @@ import com.bitwarden.collections.CollectionView
 import com.bitwarden.core.data.manager.model.FlagKey
 import com.bitwarden.core.data.repository.model.DataState
 import com.bitwarden.core.data.repository.util.bufferedMutableSharedFlow
-import com.bitwarden.data.manager.file.FileManager
 import com.bitwarden.data.repository.model.Environment
 import com.bitwarden.data.repository.util.baseIconUrl
 import com.bitwarden.network.model.OrganizationType
@@ -45,7 +44,6 @@ import com.x8bit.bitwarden.data.vault.manager.model.VerificationCodeItem
 import com.x8bit.bitwarden.data.vault.repository.VaultRepository
 import com.x8bit.bitwarden.data.vault.repository.model.ArchiveCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.DeleteCipherResult
-import com.x8bit.bitwarden.data.vault.repository.model.DownloadAttachmentResult
 import com.x8bit.bitwarden.data.vault.repository.model.RestoreCipherResult
 import com.x8bit.bitwarden.data.vault.repository.model.UnarchiveCipherResult
 import com.x8bit.bitwarden.ui.platform.model.SnackbarRelay
@@ -78,7 +76,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import java.io.File
 import java.time.Instant
 
 @Suppress("LargeClass")
@@ -105,8 +102,6 @@ class VaultItemViewModelTest : BaseViewModelTest() {
         every { collectionsStateFlow } returns mutableCollectionsStateFlow
         every { foldersStateFlow } returns mutableFoldersStateFlow
     }
-
-    private val mockFileManager: FileManager = mockk()
 
     private val mockCipherView = mockk<CipherView> {
         every { collectionIds } returns emptyList()
@@ -228,7 +223,6 @@ class VaultItemViewModelTest : BaseViewModelTest() {
                 clipboardManager = clipboardManager,
                 authRepository = authRepo,
                 vaultRepository = vaultRepo,
-                fileManager = mockFileManager,
                 environmentRepository = mockEnvironmentRepository,
                 settingsRepository = mockSettingsRepository,
                 snackbarRelayManager = snackbarRelayManager,
@@ -1337,34 +1331,25 @@ class VaultItemViewModelTest : BaseViewModelTest() {
         }
 
         @Test
-        fun `on AttachmentsClick should emit NavigateToAttachments`() = runTest {
-            val loginState = DEFAULT_STATE.copy(viewState = DEFAULT_VIEW_STATE)
-            every {
-                mockCipherView.toViewState(
-                    previousState = null,
-                    isPremiumUser = true,
-                    canDelete = true,
-                    canRestore = false,
-                    canAssignToCollections = true,
-                    canEdit = true,
-                    totpCodeItemData = null,
-                    baseIconUrl = Environment.Prod.Us.baseIconUrl,
-                    isIconLoadingDisabled = false,
-                    relatedLocations = persistentListOf(),
-                    hasOrganizations = true,
-                )
-            } returns DEFAULT_VIEW_STATE
-            mutableVaultItemFlow.value = DataState.Loaded(data = mockCipherView)
-            mutableAuthCodeItemFlow.value = DataState.Loaded(data = null)
-            mutableCollectionsStateFlow.value = DataState.Loaded(emptyList())
-            mutableFoldersStateFlow.value = DataState.Loaded(emptyList())
-
-            assertEquals(loginState, viewModel.stateFlow.value)
+        fun `on AttachmentPreviewClick should emit NavigateToPreviewAttachment`() = runTest {
+            val viewModel = createViewModel(state = DEFAULT_STATE)
 
             viewModel.eventFlow.test {
-                viewModel.trySendAction(VaultItemAction.Common.AttachmentsClick)
+                viewModel.trySendAction(
+                    VaultItemAction.Common.AttachmentPreviewClick(
+                        attachment = VaultItemState.ViewState.Content.Common.AttachmentItem(
+                            id = "attachment-id",
+                            title = "scan.pdf",
+                            sizeBytes = 42L,
+                        ),
+                    ),
+                )
                 assertEquals(
-                    VaultItemEvent.NavigateToAttachments(itemId = VAULT_ITEM_ID),
+                    VaultItemEvent.NavigateToPreviewAttachment(
+                        cipherId = VAULT_ITEM_ID,
+                        attachmentId = "attachment-id",
+                        fileName = "scan.pdf",
+                    ),
                     awaitItem(),
                 )
             }
@@ -1465,253 +1450,6 @@ class VaultItemViewModelTest : BaseViewModelTest() {
                     awaitItem(),
                 )
             }
-        }
-
-        @Suppress("MaxLineLength")
-        @Test
-        fun `on AttachmentDownloadClick should show loading dialog, attempt to download an attachment, and display an error dialog on failure`() =
-            runTest {
-                val loginViewState = createViewState()
-                every {
-                    mockCipherView.toViewState(
-                        previousState = any(),
-                        isPremiumUser = true,
-                        canDelete = true,
-                        canRestore = false,
-                        canAssignToCollections = true,
-                        canEdit = true,
-                        totpCodeItemData = null,
-                        baseIconUrl = Environment.Prod.Us.baseIconUrl,
-                        isIconLoadingDisabled = false,
-                        relatedLocations = persistentListOf(),
-                        hasOrganizations = true,
-                    )
-                } returns loginViewState
-                mutableVaultItemFlow.value = DataState.Loaded(data = mockCipherView)
-                mutableAuthCodeItemFlow.value = DataState.Loaded(data = null)
-                mutableCollectionsStateFlow.value = DataState.Loaded(emptyList())
-                mutableFoldersStateFlow.value = DataState.Loaded(emptyList())
-                val loginState = DEFAULT_STATE.copy(viewState = loginViewState)
-                val viewModel = createViewModel(state = loginState)
-
-                val attachment = VaultItemState.ViewState.Content.Common.AttachmentItem(
-                    id = "attachment-id",
-                    displaySize = "11 MB",
-                    isLargeFile = true,
-                    isDownloadAllowed = false,
-                    url = "https://example.com",
-                    title = "test.mp4",
-                )
-                val error = Throwable("Fail")
-                coEvery {
-                    vaultRepo.downloadAttachment(any(), any())
-                } returns DownloadAttachmentResult.Failure(error = error)
-
-                viewModel.stateFlow.test {
-                    assertEquals(
-                        loginState,
-                        awaitItem(),
-                    )
-
-                    viewModel.trySendAction(
-                        VaultItemAction.Common.AttachmentDownloadClick(attachment),
-                    )
-
-                    assertEquals(
-                        loginState.copy(dialog = VaultItemState.DialogState.Loading(BitwardenString.downloading.asText())),
-                        awaitItem(),
-                    )
-
-                    assertEquals(
-                        loginState.copy(
-                            dialog = VaultItemState.DialogState.Generic(
-                                BitwardenString.unable_to_download_file.asText(),
-                                error = error,
-                            ),
-                        ),
-                        awaitItem(),
-                    )
-                }
-
-                coVerify(exactly = 1) {
-                    vaultRepo.downloadAttachment(any(), any())
-                }
-            }
-
-        @Suppress("MaxLineLength")
-        @Test
-        fun `on AttachmentDownloadClick should show loading dialog, attempt to download an attachment, and emit NavigateToSelectAttachmentSaveLocation on success`() =
-            runTest {
-                val loginViewState = createViewState()
-                every {
-                    mockCipherView.toViewState(
-                        previousState = any(),
-                        isPremiumUser = true,
-                        canDelete = true,
-                        canRestore = false,
-                        canAssignToCollections = true,
-                        canEdit = true,
-                        totpCodeItemData = null,
-                        baseIconUrl = Environment.Prod.Us.baseIconUrl,
-                        isIconLoadingDisabled = false,
-                        relatedLocations = persistentListOf(),
-                        hasOrganizations = true,
-                    )
-                } returns loginViewState
-                mutableVaultItemFlow.value = DataState.Loaded(data = mockCipherView)
-                mutableAuthCodeItemFlow.value = DataState.Loaded(data = null)
-                mutableCollectionsStateFlow.value = DataState.Loaded(emptyList())
-                mutableFoldersStateFlow.value = DataState.Loaded(emptyList())
-                val loginState = DEFAULT_STATE.copy(viewState = loginViewState)
-                val viewModel = createViewModel(state = loginState)
-
-                val attachment = VaultItemState.ViewState.Content.Common.AttachmentItem(
-                    id = "attachment-id",
-                    displaySize = "11 MB",
-                    isLargeFile = true,
-                    isDownloadAllowed = false,
-                    url = "https://example.com",
-                    title = "test.mp4",
-                )
-
-                val file = mockk<File>()
-                coEvery {
-                    vaultRepo.downloadAttachment(any(), any())
-                } returns DownloadAttachmentResult.Success(file)
-
-                viewModel.stateFlow.test {
-                    assertEquals(
-                        loginState,
-                        awaitItem(),
-                    )
-
-                    viewModel.trySendAction(
-                        VaultItemAction.Common.AttachmentDownloadClick(attachment),
-                    )
-
-                    assertEquals(
-                        loginState.copy(
-                            dialog = VaultItemState.DialogState.Loading(
-                                BitwardenString.downloading.asText(),
-                            ),
-                        ),
-                        awaitItem(),
-                    )
-                }
-
-                viewModel.eventFlow.test {
-                    assertEquals(
-                        VaultItemEvent.NavigateToSelectAttachmentSaveLocation("test.mp4"),
-                        awaitItem(),
-                    )
-                }
-
-                coVerify(exactly = 1) {
-                    vaultRepo.downloadAttachment(any(), any())
-                }
-            }
-
-        @Suppress("MaxLineLength")
-        @Test
-        fun `on AttachmentFileLocationReceive success should hide loading dialog, copy file, delete file, and show snackbar`() =
-            runTest {
-                val file = mockk<File>()
-                val viewModel = createViewModel(state = DEFAULT_STATE, tempAttachmentFile = file)
-
-                coEvery {
-                    mockFileManager.delete(any())
-                } just runs
-
-                val uri = mockk<Uri>()
-                coEvery {
-                    mockFileManager.fileToUri(uri, file)
-                } returns true
-
-                viewModel.trySendAction(
-                    VaultItemAction.Common.AttachmentFileLocationReceive(uri),
-                )
-
-                assertEquals(
-                    DEFAULT_STATE,
-                    viewModel.stateFlow.value,
-                )
-
-                viewModel.eventFlow.test {
-                    assertEquals(
-                        VaultItemEvent.ShowSnackbar(BitwardenString.save_attachment_success.asText()),
-                        awaitItem(),
-                    )
-                }
-
-                coVerify(exactly = 1) {
-                    mockFileManager.delete(file)
-                    mockFileManager.fileToUri(uri, file)
-                }
-            }
-
-        @Suppress("MaxLineLength")
-        @Test
-        fun `on AttachmentFileLocationReceive failure should hide loading dialog, copy file, delete file, and show dialog`() =
-            runTest {
-                val file = mockk<File>()
-                val viewModel = createViewModel(state = DEFAULT_STATE, tempAttachmentFile = file)
-
-                coEvery {
-                    mockFileManager.delete(any())
-                } just runs
-
-                val uri = mockk<Uri>()
-                coEvery {
-                    mockFileManager.fileToUri(uri, file)
-                } returns false
-
-                viewModel.stateFlow.test {
-                    viewModel.trySendAction(
-                        VaultItemAction.Common.AttachmentFileLocationReceive(uri),
-                    )
-
-                    assertEquals(
-                        DEFAULT_STATE,
-                        awaitItem(),
-                    )
-
-                    assertEquals(
-                        DEFAULT_STATE.copy(
-                            dialog = VaultItemState.DialogState.Generic(
-                                BitwardenString.unable_to_save_attachment.asText(),
-                            ),
-                        ),
-                        awaitItem(),
-                    )
-                }
-
-                coVerify(exactly = 1) {
-                    mockFileManager.delete(file)
-                    mockFileManager.fileToUri(uri, file)
-                }
-            }
-
-        @Test
-        fun `on NoAttachmentFileLocationReceive failure should show dialog`() {
-            val file = mockk<File>()
-            val viewModel = createViewModel(state = DEFAULT_STATE, tempAttachmentFile = file)
-
-            coEvery {
-                mockFileManager.delete(any())
-            } just runs
-
-            viewModel.trySendAction(VaultItemAction.Common.NoAttachmentFileLocationReceive)
-
-            assertEquals(
-                DEFAULT_STATE.copy(
-                    dialog = VaultItemState.DialogState.Generic(
-                        BitwardenString.unable_to_save_attachment.asText(),
-                    ),
-                ),
-                viewModel.stateFlow.value,
-            )
-
-            coVerify { mockFileManager.delete(file) }
         }
 
         @Test
@@ -3876,14 +3614,11 @@ class VaultItemViewModelTest : BaseViewModelTest() {
         bitwardenClipboardManager: BitwardenClipboardManager = clipboardManager,
         authRepository: AuthRepository = authRepo,
         vaultRepository: VaultRepository = vaultRepo,
-        fileManager: FileManager = mockFileManager,
-        tempAttachmentFile: File? = null,
         environmentRepository: EnvironmentRepository = mockEnvironmentRepository,
         settingsRepository: SettingsRepository = mockSettingsRepository,
     ): VaultItemViewModel = VaultItemViewModel(
         savedStateHandle = SavedStateHandle().apply {
             set("state", state)
-            set("tempAttachmentFile", tempAttachmentFile)
             every {
                 toVaultItemArgs()
             } returns VaultItemArgs(
@@ -3895,7 +3630,6 @@ class VaultItemViewModelTest : BaseViewModelTest() {
         clipboardManager = bitwardenClipboardManager,
         authRepository = authRepository,
         vaultRepository = vaultRepository,
-        fileManager = fileManager,
         environmentRepository = environmentRepository,
         settingsRepository = settingsRepository,
         snackbarRelayManager = snackbarRelayManager,
@@ -4086,11 +3820,8 @@ class VaultItemViewModelTest : BaseViewModelTest() {
                 attachments = persistentListOf(
                     VaultItemState.ViewState.Content.Common.AttachmentItem(
                         id = "attachment-id",
-                        displaySize = "11 MB",
-                        isLargeFile = true,
-                        isDownloadAllowed = true,
-                        url = "https://example.com",
                         title = "test.mp4",
+                        sizeBytes = 11_000_000L,
                     ),
                 ),
                 canDelete = true,

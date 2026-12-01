@@ -16,7 +16,6 @@ data class VaultCommonItemTypeHandlers(
         VaultItemState.ViewState.Content.Common.Custom.HiddenField,
         Boolean,
     ) -> Unit,
-    val onAttachmentDownloadClick: (VaultItemState.ViewState.Content.Common.AttachmentItem) -> Unit,
     val onAttachmentPreviewClick: (VaultItemState.ViewState.Content.Common.AttachmentItem) -> Unit,
     val onCopyNotesClick: () -> Unit,
     val onPasswordHistoryClick: () -> Unit,
@@ -49,9 +48,6 @@ data class VaultCommonItemTypeHandlers(
                             field = customField,
                         ),
                     )
-                },
-                onAttachmentDownloadClick = {
-                    viewModel.trySendAction(VaultItemAction.Common.AttachmentDownloadClick(it))
                 },
                 onAttachmentPreviewClick = {
                     viewModel.trySendAction(VaultItemAction.Common.AttachmentPreviewClick(it))

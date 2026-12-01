@@ -72,7 +72,6 @@ class VaultItemScreenTest : BitwardenComposeTest() {
 
     private var onNavigateBackCalled = false
     private var onNavigateToVaultEditItemArgs: VaultAddEditArgs? = null
-    private var onNavigateToAttachmentsId: String? = null
     private var onNavigateToPasswordHistoryId: String? = null
     private var onNavigateToPreviewAttachment: PreviewAttachmentRoute? = null
     private var onNavigateToPlanCalled = false
@@ -96,7 +95,6 @@ class VaultItemScreenTest : BitwardenComposeTest() {
                 viewModel = viewModel,
                 onNavigateBack = { onNavigateBackCalled = true },
                 onNavigateToVaultAddEditItem = { onNavigateToVaultEditItemArgs = it },
-                onNavigateToAttachments = { onNavigateToAttachmentsId = it },
                 onNavigateToPasswordHistory = { onNavigateToPasswordHistoryId = it },
                 onNavigateToPreviewAttachment = { onNavigateToPreviewAttachment = it },
                 onNavigateToPlan = { onNavigateToPlanCalled = true },
@@ -125,13 +123,6 @@ class VaultItemScreenTest : BitwardenComposeTest() {
     }
 
     @Test
-    fun `NavigateToAttachments event should invoke onNavigateToAttachments`() {
-        val id = "id1234"
-        mutableEventFlow.tryEmit(VaultItemEvent.NavigateToAttachments(itemId = id))
-        assertEquals(id, onNavigateToAttachmentsId)
-    }
-
-    @Test
     fun `NavigateToPasswordHistory event should invoke onNavigateToPasswordHistory`() {
         val id = "id1234"
         mutableEventFlow.tryEmit(VaultItemEvent.NavigateToPasswordHistory(itemId = id))
@@ -144,16 +135,12 @@ class VaultItemScreenTest : BitwardenComposeTest() {
             cipherId = "cipherId1234",
             attachmentId = "attachmentId4321",
             fileName = "fileName",
-            displaySize = "2.89 MB",
-            isLargeFile = false,
         )
         mutableEventFlow.tryEmit(
             VaultItemEvent.NavigateToPreviewAttachment(
                 cipherId = "cipherId1234",
                 attachmentId = "attachmentId4321",
                 fileName = "fileName",
-                displaySize = "2.89 MB",
-                isLargeFile = false,
             ),
         )
         assertEquals(route, onNavigateToPreviewAttachment)
@@ -200,15 +187,6 @@ class VaultItemScreenTest : BitwardenComposeTest() {
     fun `NavigateToPlanModal event should invoke onNavigateToPlan`() {
         mutableEventFlow.tryEmit(VaultItemEvent.NavigateToPlanModal)
         assertTrue(onNavigateToPlanCalled)
-    }
-
-    @Test
-    fun `NavigateToSelectAttachmentSaveLocation should invoke createDocumentIntent`() {
-        mutableEventFlow.tryEmit(VaultItemEvent.NavigateToSelectAttachmentSaveLocation("test.mp4"))
-
-        verify(exactly = 1) {
-            intentManager.createDocumentIntent("test.mp4")
-        }
     }
 
     @Test
@@ -761,6 +739,28 @@ class VaultItemScreenTest : BitwardenComposeTest() {
     }
 
     @Test
+    fun `attachment click should send AttachmentPreviewClick`() {
+        val attachment = VaultItemState.ViewState.Content.Common.AttachmentItem(
+            id = "attachment-id",
+            title = "scan.pdf",
+            sizeBytes = 42L,
+        )
+        mutableStateFlow.update { currentState ->
+            currentState.copy(
+                viewState = EMPTY_LOGIN_VIEW_STATE.copy(
+                    common = EMPTY_COMMON.copy(attachments = persistentListOf(attachment)),
+                ),
+            )
+        }
+
+        composeTestRule.onNodeWithTextAfterScroll("scan.pdf").performClick()
+
+        verify(exactly = 1) {
+            viewModel.trySendAction(VaultItemAction.Common.AttachmentPreviewClick(attachment))
+        }
+    }
+
+    @Test
     fun `attachments should be displayed according to state`() {
         DEFAULT_VIEW_STATES
             .forEach { typeState ->
@@ -777,166 +777,6 @@ class VaultItemScreenTest : BitwardenComposeTest() {
                 composeTestRule.assertScrollableNodeDoesNotExist("test.mp4")
                 composeTestRule.assertScrollableNodeDoesNotExist("11 MB")
             }
-    }
-
-    @Test
-    fun `attachment download click for non-Premium users should show an error dialog`() {
-        mutableStateFlow.update { currentState ->
-            currentState.copy(
-                viewState = EMPTY_LOGIN_VIEW_STATE.copy(
-                    common = EMPTY_COMMON.copy(
-                        attachments = persistentListOf(
-                            VaultItemState.ViewState.Content.Common.AttachmentItem(
-                                id = "attachment-id",
-                                displaySize = "11 MB",
-                                isLargeFile = true,
-                                isDownloadAllowed = false,
-                                url = "https://example.com",
-                                title = "test.mp4",
-                            ),
-                        ),
-                    ),
-                ),
-            )
-        }
-
-        composeTestRule.assertNoDialogExists()
-        composeTestRule
-            .onNodeWithContentDescriptionAfterScroll("Download, External link")
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText(
-                text = "Attachments are a Premium feature. " +
-                    "Your current plan does not include access to this feature.",
-            )
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-
-        composeTestRule
-            .onAllNodesWithText(text = "Upgrade to Premium")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .performClick()
-
-        composeTestRule.assertNoDialogExists()
-        verify(exactly = 1) {
-            viewModel.trySendAction(VaultItemAction.Common.UpgradeToPremiumClick)
-        }
-    }
-
-    @Suppress("MaxLineLength")
-    @Test
-    fun `attachment download click for large downloads should show a prompt and dismiss when clicking No`() {
-        mutableStateFlow.update { currentState ->
-            currentState.copy(
-                viewState = EMPTY_LOGIN_VIEW_STATE.copy(
-                    common = EMPTY_COMMON.copy(
-                        attachments = persistentListOf(
-                            VaultItemState.ViewState.Content.Common.AttachmentItem(
-                                id = "attachment-id",
-                                displaySize = "11 MB",
-                                isLargeFile = true,
-                                isDownloadAllowed = true,
-                                url = "https://example.com",
-                                title = "test.mp4",
-                            ),
-                        ),
-                    ),
-                ),
-            )
-        }
-
-        composeTestRule.assertNoDialogExists()
-        composeTestRule
-            .onNodeWithContentDescriptionAfterScroll("Download, External link")
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText("This file is 11 MB. Would you like to download it?")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-
-        composeTestRule
-            .onAllNodesWithText("No")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .performClick()
-
-        composeTestRule.assertNoDialogExists()
-    }
-
-    @Suppress("MaxLineLength")
-    @Test
-    fun `attachment download click for large downloads should show a prompt and emit AttachmentDownloadClick`() {
-        val attachment = VaultItemState.ViewState.Content.Common.AttachmentItem(
-            id = "attachment-id",
-            displaySize = "11 MB",
-            isLargeFile = true,
-            isDownloadAllowed = true,
-            url = "https://example.com",
-            title = "test.mp4",
-        )
-        mutableStateFlow.update { currentState ->
-            currentState.copy(
-                viewState = EMPTY_LOGIN_VIEW_STATE.copy(
-                    common = EMPTY_COMMON.copy(
-                        attachments = persistentListOf(attachment),
-                    ),
-                ),
-            )
-        }
-
-        composeTestRule.assertNoDialogExists()
-        composeTestRule
-            .onNodeWithContentDescriptionAfterScroll("Download, External link")
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText("This file is 11 MB. Would you like to download it?")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-
-        composeTestRule
-            .onAllNodesWithText("Yes")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .performClick()
-
-        composeTestRule.assertNoDialogExists()
-
-        verify {
-            viewModel.trySendAction(VaultItemAction.Common.AttachmentDownloadClick(attachment))
-        }
-    }
-
-    @Test
-    fun `attachment download click for smaller downloads should emit AttachmentDownloadClick`() {
-        val attachment = VaultItemState.ViewState.Content.Common.AttachmentItem(
-            id = "attachment-id",
-            displaySize = "9 MB",
-            isLargeFile = false,
-            isDownloadAllowed = true,
-            url = "https://example.com",
-            title = "test.mp4",
-        )
-        mutableStateFlow.update { currentState ->
-            currentState.copy(
-                viewState = EMPTY_LOGIN_VIEW_STATE.copy(
-                    common = EMPTY_COMMON.copy(
-                        attachments = persistentListOf(attachment),
-                    ),
-                ),
-            )
-        }
-
-        composeTestRule.assertNoDialogExists()
-        composeTestRule
-            .onNodeWithContentDescriptionAfterScroll("Download, External link")
-            .performClick()
-
-        composeTestRule.assertNoDialogExists()
-
-        verify {
-            viewModel.trySendAction(VaultItemAction.Common.AttachmentDownloadClick(attachment))
-        }
     }
 
     @Test
@@ -1495,25 +1335,6 @@ class VaultItemScreenTest : BitwardenComposeTest() {
     }
 
     @Test
-    fun `Attachments option menu click should send AttachmentsClick action`() {
-        // Confirm dropdown version of item is absent
-        composeTestRule
-            .onAllNodesWithText("Attachments")
-            .filter(hasAnyAncestor(isPopup()))
-            .assertCountEquals(0)
-        // Open the overflow menu
-        composeTestRule.onNodeWithContentDescription("More options").performClick()
-        // Click on the attachments hint item in the dropdown
-        composeTestRule
-            .onAllNodesWithText("Attachments")
-            .filterToOne(hasAnyAncestor(isPopup()))
-            .performClick()
-        verify {
-            viewModel.trySendAction(VaultItemAction.Common.AttachmentsClick)
-        }
-    }
-
-    @Test
     fun `Clone option menu click should send CloneClick action`() {
         // Confirm dropdown version of item is absent
         composeTestRule
@@ -1550,7 +1371,7 @@ class VaultItemScreenTest : BitwardenComposeTest() {
         composeTestRule
             .onAllNodesWithText("Attachments")
             .filterToOne(hasAnyAncestor(isPopup()))
-            .assertIsDisplayed()
+            .assertDoesNotExist()
 
         composeTestRule
             .onAllNodesWithText("Shared folders")
@@ -1583,7 +1404,7 @@ class VaultItemScreenTest : BitwardenComposeTest() {
         composeTestRule
             .onAllNodesWithText("Attachments")
             .filterToOne(hasAnyAncestor(isPopup()))
-            .assertIsDisplayed()
+            .assertDoesNotExist()
 
         composeTestRule
             .onAllNodesWithText("Clone")
@@ -4106,11 +3927,8 @@ private val DEFAULT_COMMON: VaultItemState.ViewState.Content.Common =
         attachments = persistentListOf(
             VaultItemState.ViewState.Content.Common.AttachmentItem(
                 id = "attachment-id",
-                displaySize = "11 MB",
-                isLargeFile = true,
-                isDownloadAllowed = true,
-                url = "https://example.com",
                 title = "test.mp4",
+                sizeBytes = 11_000_000L,
             ),
         ),
         canDelete = true,
