@@ -1,0 +1,6 @@
+File attachments work better:
+• Attached files are listed on the item when you view, add or edit it.
+• Tap a picture or PDF to preview it in the app.
+• Add or remove files right on the add and edit screen.
+• Only pictures and PDF files can be attached.
+• The option to download attached files has been removed.
