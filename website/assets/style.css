@@ -226,6 +226,9 @@ section > h2:first-child { margin-top: 0; }
 .badges { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
 .badge { padding: 10px 18px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255, 255, 255, .04); font-weight: 600; }
 .badge small { display: block; font: 500 .7rem var(--mono); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+a.badge.live { color: #1a0f00; text-decoration: none; border-color: transparent; background: linear-gradient(135deg, var(--amber), var(--amber-2)); box-shadow: 0 6px 28px rgba(255, 130, 20, .35); transition: transform .15s, box-shadow .2s; }
+a.badge.live small { color: inherit; }
+a.badge.live:hover { transform: translateY(-2px); box-shadow: 0 10px 38px rgba(255, 130, 20, .55); }
 
 /* ---------- Documents (manual, privacy, support) ---------- */
 .doc h1 { font-size: clamp(2rem, 5vw, 2.8rem); margin-bottom: .2em; }
