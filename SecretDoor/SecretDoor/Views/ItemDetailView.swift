@@ -15,6 +15,7 @@ struct ItemDetailView: View {
     @State private var showsDeleteConfirmation = false
     @State private var isPickingAttachment = false
     @State private var previewURL: URL?
+    @State private var attachmentToDelete: AttachmentView?
 
     var body: some View {
         if let cipher = session.cipher(id: cipherId) {
@@ -163,6 +164,18 @@ struct ItemDetailView: View {
                 try session.addAttachment(to: cipher, fileName: url.lastPathComponent, content: data)
             }
         }
+        .confirmationDialog(
+            "Delete this attachment permanently? This cannot be undone.",
+            isPresented: Binding(get: { attachmentToDelete != nil }, set: { if !$0 { attachmentToDelete = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Delete attachment", role: .destructive) {
+                if let attachment = attachmentToDelete {
+                    perform { try session.deleteAttachment(attachment, of: cipher) }
+                }
+                attachmentToDelete = nil
+            }
+        }
         .quickLookPreview($previewURL)
         .onChange(of: previewURL) { old, new in
             // Remove the decrypted copy when the preview closes.
@@ -229,7 +242,7 @@ struct ItemDetailView: View {
                 .swipeActions {
                     if !cipher.isDeleted {
                         Button("Delete", role: .destructive) {
-                            perform { try session.deleteAttachment(attachment, of: cipher) }
+                            attachmentToDelete = attachment
                         }
                     }
                 }
@@ -360,3 +373,4 @@ struct RepromptView: View {
         }
     }
 }
+

@@ -7,6 +7,8 @@ struct UnlockView: View {
     @State private var error: String?
     @State private var showsHint = false
     @State private var didTryBiometrics = false
+    @State private var pin = ""
+    @State private var usesMasterPassword = false
     @FocusState private var isPasswordFocused: Bool
 
     var body: some View {
@@ -29,12 +31,21 @@ struct UnlockView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
+                        if showsPin {
+                            SecureField("PIN", text: $pin)
+                                .keyboardType(.numberPad)
+                                .focused($isPasswordFocused)
+                                .onChange(of: pin) { _, new in pin = String(new.filter(\.isNumber).prefix(PinUnlock.maxLength)) }
+                                .padding(12)
+                                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                        } else {
                         PasswordField("Master password", text: $password)
                             .focused($isPasswordFocused)
                             .submitLabel(.go)
                             .onSubmit(unlock)
                             .padding(12)
                             .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                        }
                         if let error {
                             Text(error)
                                 .font(.footnote)
@@ -51,7 +62,16 @@ struct UnlockView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
-                    .disabled(password.isEmpty || isWorking)
+                    .disabled((showsPin ? pin.count < PinUnlock.minLength : password.isEmpty) || isWorking)
+
+                    if model.isPinUnlockEnabled {
+                        Button(showsPin ? "Use master password instead" : "Use PIN instead") {
+                            usesMasterPassword.toggle()
+                            error = nil
+                            isPasswordFocused = true
+                        }
+                        .font(.footnote)
+                    }
 
                     if model.isBiometricUnlockEnabled {
                         Button {
@@ -111,7 +131,10 @@ struct UnlockView: View {
         }
     }
 
+    private var showsPin: Bool { model.isPinUnlockEnabled && !usesMasterPassword }
+
     private func unlock() {
+        if showsPin { unlockWithPin(); return }
         guard !password.isEmpty, !isWorking else { return }
         isWorking = true
         error = nil
@@ -121,6 +144,23 @@ struct UnlockView: View {
                 try await model.unlock(masterPassword: password)
                 password = ""
             } catch {
+                self.error = error.displayMessage
+                isPasswordFocused = true
+            }
+        }
+    }
+
+    private func unlockWithPin() {
+        guard pin.count >= PinUnlock.minLength, !isWorking else { return }
+        isWorking = true
+        error = nil
+        Task {
+            defer { isWorking = false }
+            do {
+                try await model.unlockWithPin(pin)
+                pin = ""
+            } catch {
+                pin = ""
                 self.error = error.displayMessage
                 isPasswordFocused = true
             }

@@ -16,12 +16,16 @@ struct RootView: View {
                         .environment(session)
                 }
             }
-            if model.isObscured {
+            if model.coversScreen {
                 PrivacyCover()
                     .transition(.opacity)
             }
         }
         .animation(.default, value: model.phase)
+        .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
+            model.updateScreenCaptured()
+        }
+        .onAppear { model.updateScreenCaptured() }
     }
 }
 

@@ -46,20 +46,41 @@ struct SettingsView: View {
 struct AccountSecurityView: View {
     @Environment(AppModel.self) private var model
     @State private var error: String?
+    @State private var showsPinSetup = false
+
+    @ViewBuilder private var biometricRow: some View {
+        let kind = Biometrics.available
+        let reason = Biometrics.unavailableReason
+        let title = kind == .none ? String(localized: "Face ID / Touch ID") : kind.title
+        Toggle(isOn: Binding(
+            get: { model.isBiometricUnlockEnabled },
+            set: { enabled in
+                do { try model.setBiometricUnlock(enabled) } catch { self.error = error.displayMessage }
+            }
+        )) {
+            Label("Unlock with \(title)", systemImage: kind.systemImage)
+        }
+        .disabled(reason != nil && !model.isBiometricUnlockEnabled)
+        if let reason, !model.isBiometricUnlockEnabled {
+            Text(reason).font(.footnote).foregroundStyle(.secondary)
+        }
+    }
 
     var body: some View {
         @Bindable var model = model
         Form {
             Section {
-                if Biometrics.available != .none {
-                    Toggle(isOn: Binding(
-                        get: { model.isBiometricUnlockEnabled },
-                        set: { enabled in
-                            do { try model.setBiometricUnlock(enabled) } catch { self.error = error.displayMessage }
-                        }
-                    )) {
-                        Label("Unlock with \(Biometrics.available.title)", systemImage: Biometrics.available.systemImage)
+                biometricRow
+                Toggle(isOn: Binding(
+                    get: { model.isPinUnlockEnabled },
+                    set: { enabled in
+                        if enabled { showsPinSetup = true } else { model.removePin() }
                     }
+                )) {
+                    Label("Unlock with PIN", systemImage: "number.circle")
+                }
+                Toggle(isOn: $model.blanksScreenWhenRecording) {
+                    Label("Hide screen while recording", systemImage: "record.circle")
                 }
                 Picker(selection: $model.autoLockTimeout) {
                     ForEach(AutoLockTimeout.allCases) { Text($0.title).tag($0) }
@@ -80,6 +101,7 @@ struct AccountSecurityView: View {
         }
         .navigationTitle("Account security")
         .errorAlert($error)
+        .sheet(isPresented: $showsPinSetup) { PinSetupView() }
     }
 }
 
@@ -809,5 +831,60 @@ struct AutoFillSettingsView: View {
     private func refreshState() async {
         let state = await ASCredentialIdentityStore.shared.state()
         isEnabled = state.isEnabled
+    }
+}
+
+
+/// Choose a PIN (4 to 12 digits) for unlocking the vault.
+struct PinSetupView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var pin = ""
+    @State private var confirmation = ""
+    @State private var isWorking = false
+    @State private var error: String?
+
+    private var isValid: Bool {
+        (PinUnlock.minLength...PinUnlock.maxLength).contains(pin.count) && pin == confirmation
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    SecureField("PIN", text: $pin).keyboardType(.numberPad)
+                    SecureField("Confirm PIN", text: $confirmation).keyboardType(.numberPad)
+                } footer: {
+                    Text("\(PinUnlock.minLength) to \(PinUnlock.maxLength) digits. After \(PinUnlock.maxFailures) wrong attempts the PIN is removed and you need your master password. A longer PIN is safer.")
+                }
+                if !pin.isEmpty, pin.contains(where: { !$0.isNumber }) {
+                    Text("Use digits only.").foregroundStyle(.red)
+                }
+            }
+            .onChange(of: pin) { _, new in pin = String(new.filter(\.isNumber).prefix(PinUnlock.maxLength)) }
+            .onChange(of: confirmation) { _, new in confirmation = String(new.filter(\.isNumber).prefix(PinUnlock.maxLength)) }
+            .navigationTitle("Unlock with PIN")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }.disabled(!isValid || isWorking)
+                }
+            }
+            .errorAlert($error)
+        }
+    }
+
+    private func save() {
+        isWorking = true
+        Task {
+            defer { isWorking = false }
+            do {
+                try await model.setPin(pin)
+                dismiss()
+            } catch {
+                self.error = error.displayMessage
+            }
+        }
     }
 }

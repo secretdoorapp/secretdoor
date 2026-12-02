@@ -1,4 +1,12 @@
 import SwiftUI
+import UniformTypeIdentifiers
+
+/// A file picked on the edit screen, attached when the item is saved.
+private struct PendingAttachment: Identifiable {
+    let id = UUID()
+    let fileName: String
+    let content: Data
+}
 
 struct ItemEditView: View {
     @Environment(VaultSession.self) private var session
@@ -7,6 +15,9 @@ struct ItemEditView: View {
     let isNew: Bool
     @State private var error: String?
     @State private var showsGenerator = false
+    @State private var pendingAttachments: [PendingAttachment] = []
+    @State private var isPickingAttachment = false
+    @State private var removedAttachmentIds: Set<String> = []
     @State private var showsDiscardConfirmation = false
     private let original: CipherView
 
@@ -42,14 +53,16 @@ struct ItemEditView: View {
             }
 
             customFieldsSection
+
+            attachmentsSection
         }
         .navigationTitle(isNew ? Text("New \(cipher.type.title.lowercased())") : Text("Edit item"))
         .navigationBarTitleDisplayMode(.inline)
-        .interactiveDismissDisabled(cipher != original)
+        .interactiveDismissDisabled(hasChanges)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {
-                    if cipher != original { showsDiscardConfirmation = true } else { dismiss() }
+                    if hasChanges { showsDiscardConfirmation = true } else { dismiss() }
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
@@ -68,7 +81,68 @@ struct ItemEditView: View {
                 }
             }
         }
+        .fileImporter(isPresented: $isPickingAttachment, allowedContentTypes: [.item]) { result in
+            do {
+                let url = try result.get()
+                let data = try readPickedFile(url)
+                guard data.count <= 100 * 1024 * 1024 else { throw CocoaError(.fileReadTooLarge) }
+                pendingAttachments.append(PendingAttachment(fileName: url.lastPathComponent, content: data))
+            } catch {
+                self.error = error.displayMessage
+            }
+        }
         .errorAlert($error)
+    }
+
+    /// Files already attached to the item; removing one takes effect when the item is saved.
+    private var existingAttachments: [AttachmentView] {
+        guard !isNew else { return [] }
+        return (session.cipher(id: cipher.id)?.attachments ?? []).filter { !removedAttachmentIds.contains($0.id) }
+    }
+
+    private var hasChanges: Bool { cipher != original || !pendingAttachments.isEmpty || !removedAttachmentIds.isEmpty }
+
+    /// Files chosen here are encrypted and attached when the item is saved, the same as on Android.
+    @ViewBuilder private var attachmentsSection: some View {
+        Section("Attachments") {
+            ForEach(existingAttachments) { attachment in
+                HStack {
+                    Label(attachment.fileName, systemImage: "doc")
+                    Spacer()
+                    if let size = attachment.sizeName {
+                        Text(size).foregroundStyle(.secondary).font(.caption)
+                    }
+                    Button {
+                        removedAttachmentIds.insert(attachment.id)
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Remove")
+                }
+            }
+            ForEach(pendingAttachments) { attachment in
+                HStack {
+                    Label(attachment.fileName, systemImage: "doc")
+                    Spacer()
+                    Text(ByteCountFormatter.string(fromByteCount: Int64(attachment.content.count), countStyle: .file))
+                        .foregroundStyle(.secondary)
+                        .font(.caption)
+                    Button {
+                        pendingAttachments.removeAll { $0.id == attachment.id }
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Remove")
+                }
+            }
+            Button {
+                isPickingAttachment = true
+            } label: {
+                Label("Add file", systemImage: "paperclip")
+            }
+        }
     }
 
     @ViewBuilder private var loginSections: some View {
@@ -221,7 +295,27 @@ struct ItemEditView: View {
         cipher.login.uris.removeAll { $0.uri.trimmingCharacters(in: .whitespaces).isEmpty }
         do {
             try session.save(cipher)
-            dismiss()
+            if let stored = session.cipher(id: cipher.id) {
+                for attachment in stored.attachments where removedAttachmentIds.contains(attachment.id) {
+                    try session.deleteAttachment(attachment, of: stored)
+                }
+                removedAttachmentIds = []
+            }
+            var failed: [PendingAttachment] = []
+            for attachment in pendingAttachments {
+                do {
+                    try session.addAttachment(to: cipher, fileName: attachment.fileName, content: attachment.content)
+                } catch {
+                    failed.append(attachment)
+                }
+            }
+            if failed.isEmpty {
+                dismiss()
+            } else {
+                // The item is saved; keep only the files that could not be attached.
+                pendingAttachments = failed
+                self.error = String(localized: "The item was saved, but these files could not be attached: \(failed.map(\.fileName).joined(separator: ", "))")
+            }
         } catch {
             self.error = error.displayMessage
         }
