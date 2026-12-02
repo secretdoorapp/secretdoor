@@ -885,7 +885,7 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
 
     @ParameterizedTest
     @ValueSource(strings = ["notes.docx", "list.txt", "drawing.svg", "scan"])
-    fun `AttachmentFileReceive with a file that is not a picture or PDF should show an error`(
+    fun `AttachmentFileReceive with a file of any type should add it to the picked files`(
         fileName: String,
     ) {
         val viewModel = createAddVaultItemViewModel()
@@ -894,16 +894,16 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
         viewModel.trySendAction(VaultAddEditAction.Common.AttachmentFileReceive(fileData))
 
         assertEquals(
-            emptyList<VaultAddEditState.PendingAttachment>(),
+            listOf(
+                VaultAddEditState.PendingAttachment(
+                    fileName = fileName,
+                    uri = attachmentUri,
+                    sizeBytes = 42L,
+                ),
+            ),
             viewModel.pendingAttachments(),
         )
-        assertEquals(
-            VaultAddEditState.DialogState.Generic(
-                title = BitwardenString.an_error_has_occurred.asText(),
-                message = BitwardenString.only_pictures_and_pdf_files_can_be_attached.asText(),
-            ),
-            viewModel.stateFlow.value.dialog,
-        )
+        assertEquals(null, viewModel.stateFlow.value.dialog)
     }
 
     @ParameterizedTest

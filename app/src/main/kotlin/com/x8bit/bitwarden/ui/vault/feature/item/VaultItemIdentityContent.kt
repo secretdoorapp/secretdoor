@@ -292,6 +292,7 @@ fun VaultItemIdentityContent(
 
         vaultItemAttachments(
             attachments = commonState.attachments,
+            canEditAttachments = commonState.canEdit && !commonState.canRestore,
             vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
         )
 

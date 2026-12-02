@@ -31,6 +31,7 @@ import com.bitwarden.ui.platform.components.content.BitwardenLoadingContent
 import com.bitwarden.ui.platform.components.dialog.BitwardenBasicDialog
 import com.bitwarden.ui.platform.components.dialog.BitwardenLoadingDialog
 import com.bitwarden.ui.platform.components.dialog.BitwardenTwoButtonDialog
+import com.x8bit.bitwarden.ui.vault.feature.attachments.util.ATTACHMENT_MIME_TYPES
 import com.bitwarden.ui.platform.components.fab.BitwardenFloatingActionButton
 import com.bitwarden.ui.platform.components.scaffold.BitwardenScaffold
 import com.bitwarden.ui.platform.components.snackbar.BitwardenSnackbarHost
@@ -70,10 +71,21 @@ fun VaultItemScreen(
     onNavigateToPlan: () -> Unit,
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+    val attachmentFileLauncher = intentManager.getActivityResultLauncher { activityResult ->
+        intentManager.getFileDataFromActivityResult(activityResult)?.let {
+            viewModel.trySendAction(VaultItemAction.Common.AttachmentFileReceive(fileData = it))
+        }
+    }
     val snackbarHostState = rememberBitwardenSnackbarHostState()
     EventsEffect(viewModel = viewModel) { event ->
         when (event) {
             VaultItemEvent.NavigateBack -> onNavigateBack()
+
+            VaultItemEvent.NavigateToChooseAttachmentFile -> {
+                attachmentFileLauncher.launch(
+                    intentManager.createOpenDocumentIntent(mimeTypes = ATTACHMENT_MIME_TYPES),
+                )
+            }
 
             is VaultItemEvent.NavigateToAddEdit -> {
                 onNavigateToVaultAddEditItem(
@@ -115,6 +127,9 @@ fun VaultItemScreen(
         onDismissRequest = { viewModel.trySendAction(VaultItemAction.Common.DismissDialogClick) },
         onConfirmDeleteClick = {
             viewModel.trySendAction(VaultItemAction.Common.ConfirmDeleteClick)
+        },
+        onConfirmDeleteAttachmentClick = {
+            viewModel.trySendAction(VaultItemAction.Common.ConfirmDeleteAttachmentClick(it))
         },
         onConfirmCloneWithoutFido2Credential = {
             viewModel.trySendAction(
@@ -249,6 +264,7 @@ private fun VaultItemDialogs(
     onConfirmDeleteClick: () -> Unit,
     onConfirmCloneWithoutFido2Credential: () -> Unit,
     onConfirmRestoreAction: () -> Unit,
+    onConfirmDeleteAttachmentClick: (attachmentId: String) -> Unit,
     onUpgradeToPremiumClick: () -> Unit,
 ) {
     when (dialog) {
@@ -298,6 +314,16 @@ private fun VaultItemDialogs(
                 onDismissRequest = onDismissRequest,
             )
         }
+
+        is VaultItemState.DialogState.DeleteAttachmentPrompt -> BitwardenTwoButtonDialog(
+            title = stringResource(id = BitwardenString.delete),
+            message = stringResource(id = BitwardenString.do_you_really_want_to_delete),
+            confirmButtonText = stringResource(id = BitwardenString.delete),
+            dismissButtonText = stringResource(id = BitwardenString.cancel),
+            onConfirmClick = { onConfirmDeleteAttachmentClick(dialog.attachmentId) },
+            onDismissClick = onDismissRequest,
+            onDismissRequest = onDismissRequest,
+        )
 
         VaultItemState.DialogState.RestoreItemDialog -> BitwardenTwoButtonDialog(
             title = stringResource(id = BitwardenString.restore),

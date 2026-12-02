@@ -17,6 +17,8 @@ data class VaultCommonItemTypeHandlers(
         Boolean,
     ) -> Unit,
     val onAttachmentPreviewClick: (VaultItemState.ViewState.Content.Common.AttachmentItem) -> Unit,
+    val onAddAttachmentClick: () -> Unit,
+    val onAttachmentDeleteClick: (VaultItemState.ViewState.Content.Common.AttachmentItem) -> Unit,
     val onCopyNotesClick: () -> Unit,
     val onPasswordHistoryClick: () -> Unit,
     val onPremiumRequiredClick: () -> Unit,
@@ -51,6 +53,12 @@ data class VaultCommonItemTypeHandlers(
                 },
                 onAttachmentPreviewClick = {
                     viewModel.trySendAction(VaultItemAction.Common.AttachmentPreviewClick(it))
+                },
+                onAddAttachmentClick = {
+                    viewModel.trySendAction(VaultItemAction.Common.AddAttachmentClick)
+                },
+                onAttachmentDeleteClick = {
+                    viewModel.trySendAction(VaultItemAction.Common.AttachmentDeleteClick(it))
                 },
                 onCopyNotesClick = {
                     viewModel.trySendAction(VaultItemAction.Common.CopyNotesClick)
