@@ -6,6 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.bitwarden.collections.CollectionView
 import com.bitwarden.core.data.manager.model.FlagKey
 import com.bitwarden.core.data.repository.model.DataState
+import com.x8bit.bitwarden.data.vault.repository.model.GetCipherResult
+import com.x8bit.bitwarden.data.vault.repository.model.DeleteAttachmentResult
+import com.x8bit.bitwarden.data.vault.repository.model.CreateAttachmentResult
+import com.bitwarden.ui.platform.model.FileData
 import com.bitwarden.core.data.repository.util.combineDataStates
 import com.bitwarden.core.data.repository.util.mapNullable
 import com.bitwarden.core.util.persistentListOfNotNull
@@ -66,6 +70,8 @@ import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
 import javax.inject.Inject
 
+/** Attachments must be under 100 MiB, the same limit as on the add/edit screen. */
+private const val MAX_ATTACHMENT_SIZE_BYTES: Long = 100 * 1024 * 1024
 private const val KEY_STATE = "state"
 private const val KEY_HAS_SHOWN_CREATED_SNACKBAR = "hasShownCreatedSnackbar"
 
@@ -315,6 +321,23 @@ class VaultItemViewModel @Inject constructor(
                 handleHiddenFieldVisibilityClicked(action)
             }
 
+            VaultItemAction.Common.AddAttachmentClick -> {
+                sendEvent(VaultItemEvent.NavigateToChooseAttachmentFile)
+            }
+
+            is VaultItemAction.Common.AttachmentFileReceive -> handleAttachmentFileReceive(action)
+            is VaultItemAction.Common.AttachmentDeleteClick -> {
+                updateDialogState(
+                    VaultItemState.DialogState.DeleteAttachmentPrompt(
+                        attachmentId = action.attachment.id,
+                    ),
+                )
+            }
+
+            is VaultItemAction.Common.ConfirmDeleteAttachmentClick -> {
+                handleConfirmDeleteAttachmentClick(action)
+            }
+
             is VaultItemAction.Common.AttachmentPreviewClick -> {
                 handleAttachmentPreviewClick(action)
             }
@@ -339,6 +362,38 @@ class VaultItemViewModel @Inject constructor(
 
     private fun handleCloseClick() {
         sendEvent(VaultItemEvent.NavigateBack)
+    }
+
+    private fun handleAttachmentCreateReceive(
+        action: VaultItemAction.Internal.AttachmentCreateReceive,
+    ) {
+        when (val result = action.result) {
+            is CreateAttachmentResult.Error -> updateDialogState(
+                VaultItemState.DialogState.Generic(
+                    message = result.message?.asText()
+                        ?: BitwardenString.generic_error_message.asText(),
+                    error = result.error,
+                ),
+            )
+
+            is CreateAttachmentResult.Success -> updateDialogState(null)
+        }
+    }
+
+    private fun handleAttachmentChangeReceive(
+        action: VaultItemAction.Internal.AttachmentChangeReceive,
+    ) {
+        when (val result = action.result) {
+            is DeleteAttachmentResult.Error -> updateDialogState(
+                VaultItemState.DialogState.Generic(
+                    message = result.errorMessage?.asText()
+                        ?: BitwardenString.generic_error_message.asText(),
+                    error = result.error,
+                ),
+            )
+
+            DeleteAttachmentResult.Success -> updateDialogState(null)
+        }
     }
 
     private fun handleDismissDialogClick() {
@@ -405,6 +460,53 @@ class VaultItemViewModel @Inject constructor(
                     ),
                 )
             }
+        }
+    }
+
+    private fun handleAttachmentFileReceive(action: VaultItemAction.Common.AttachmentFileReceive) {
+        val fileData = action.fileData
+        if (fileData.sizeBytes > MAX_ATTACHMENT_SIZE_BYTES) {
+            updateDialogState(
+                VaultItemState.DialogState.Generic(message = BitwardenString.max_file_size.asText()),
+            )
+            return
+        }
+        updateDialogState(VaultItemState.DialogState.Loading(BitwardenString.saving.asText()))
+        viewModelScope.launch {
+            val cipherView = (vaultRepository.getCipher(state.vaultItemId) as? GetCipherResult.Success)
+                ?.cipherView
+            val result = if (cipherView == null) {
+                CreateAttachmentResult.Error(error = IllegalStateException("Item not found"))
+            } else {
+                vaultRepository.createAttachment(
+                    cipherId = state.vaultItemId,
+                    cipherView = cipherView,
+                    fileSizeBytes = fileData.sizeBytes.toString(),
+                    fileName = fileData.fileName,
+                    fileUri = fileData.uri,
+                )
+            }
+            sendAction(VaultItemAction.Internal.AttachmentCreateReceive(result))
+        }
+    }
+
+    private fun handleConfirmDeleteAttachmentClick(
+        action: VaultItemAction.Common.ConfirmDeleteAttachmentClick,
+    ) {
+        updateDialogState(VaultItemState.DialogState.Loading(BitwardenString.deleting.asText()))
+        viewModelScope.launch {
+            val cipherView = (vaultRepository.getCipher(state.vaultItemId) as? GetCipherResult.Success)
+                ?.cipherView
+            val result = if (cipherView == null) {
+                DeleteAttachmentResult.Error(error = IllegalStateException("Item not found"))
+            } else {
+                vaultRepository.deleteCipherAttachment(
+                    cipherId = state.vaultItemId,
+                    attachmentId = action.attachmentId,
+                    cipherView = cipherView,
+                )
+            }
+            sendAction(VaultItemAction.Internal.AttachmentChangeReceive(result))
         }
     }
 
@@ -1268,6 +1370,14 @@ class VaultItemViewModel @Inject constructor(
 
     private fun handleInternalAction(action: VaultItemAction.Internal) {
         when (action) {
+            is VaultItemAction.Internal.AttachmentCreateReceive -> {
+                handleAttachmentCreateReceive(action)
+            }
+
+            is VaultItemAction.Internal.AttachmentChangeReceive -> {
+                handleAttachmentChangeReceive(action)
+            }
+
             is VaultItemAction.Internal.CopyValue -> handleCopyValue(action)
             is VaultItemAction.Internal.PasswordBreachReceive -> handlePasswordBreachReceive(action)
             is VaultItemAction.Internal.SnackbarDataReceived -> handleSnackbarDataReceived(action)
@@ -2245,6 +2355,14 @@ data class VaultItemState(
         ) : DialogState()
 
         /**
+         * Asks the user to confirm deleting the attachment with [attachmentId].
+         */
+        @Parcelize
+        data class DeleteAttachmentPrompt(
+            val attachmentId: String,
+        ) : DialogState()
+
+        /**
          * Displays the dialog for deleting the item to the user.
          */
         @Parcelize
@@ -2304,6 +2422,11 @@ sealed class VaultItemEvent {
      * Navigates to the in-app plan modal for premium upgrade.
      */
     data object NavigateToPlanModal : VaultItemEvent()
+
+    /**
+     * Opens the file chooser to pick a file to attach to the item.
+     */
+    data object NavigateToChooseAttachmentFile : VaultItemEvent()
 
     /**
      * Navigates to preview the attachment.
@@ -2434,6 +2557,28 @@ sealed class VaultItemAction {
          * The user has clicked the clone button.
          */
         data object CloneClick : Common()
+
+        /**
+         * The user has clicked "Add file" in the attachments section.
+         */
+        data object AddAttachmentClick : Common()
+
+        /**
+         * The user has chosen a file to attach to the item.
+         */
+        data class AttachmentFileReceive(val fileData: FileData) : Common()
+
+        /**
+         * The user has clicked to delete an attachment; they are asked to confirm first.
+         */
+        data class AttachmentDeleteClick(
+            val attachment: VaultItemState.ViewState.Content.Common.AttachmentItem,
+        ) : Common()
+
+        /**
+         * The user has confirmed deleting the attachment with [attachmentId].
+         */
+        data class ConfirmDeleteAttachmentClick(val attachmentId: String) : Common()
 
         /**
          * The user has clicked the preview button.
@@ -2719,6 +2864,20 @@ sealed class VaultItemAction {
      * Models actions that the [VaultItemViewModel] itself might send.
      */
     sealed class Internal : VaultItemAction() {
+
+        /**
+         * Attaching a chosen file to the item has finished.
+         */
+        data class AttachmentCreateReceive(
+            val result: CreateAttachmentResult,
+        ) : Internal()
+
+        /**
+         * Deleting an attachment from the item has finished.
+         */
+        data class AttachmentChangeReceive(
+            val result: DeleteAttachmentResult,
+        ) : Internal()
 
         /**
          * Copies the given [value] to the clipboard.

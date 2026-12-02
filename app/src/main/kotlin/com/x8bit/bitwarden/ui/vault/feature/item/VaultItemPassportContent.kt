@@ -429,6 +429,7 @@ fun VaultItemPassportContent(
 
         vaultItemAttachments(
             attachments = commonState.attachments,
+            canEditAttachments = commonState.canEdit && !commonState.canRestore,
             vaultCommonItemTypeHandlers = vaultCommonItemTypeHandlers,
         )
 
@@ -538,6 +539,8 @@ private val PREVIEW_COMMON_HANDLERS: VaultCommonItemTypeHandlers =
         onCopyCustomTextField = {},
         onShowHiddenFieldClick = { _, _ -> },
         onAttachmentPreviewClick = {},
+        onAddAttachmentClick = {},
+        onAttachmentDeleteClick = {},
         onCopyNotesClick = {},
         onPasswordHistoryClick = {},
         onPremiumRequiredClick = {},

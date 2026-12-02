@@ -84,7 +84,6 @@ import com.x8bit.bitwarden.ui.vault.feature.addedit.util.toItemType
 import com.x8bit.bitwarden.ui.vault.feature.addedit.util.toViewState
 import com.x8bit.bitwarden.ui.vault.feature.addedit.util.validateCipherOrReturnErrorState
 import com.x8bit.bitwarden.ui.vault.feature.attachments.preview.PreviewAttachmentRoute
-import com.x8bit.bitwarden.ui.vault.feature.attachments.util.toPreviewFileType
 import com.x8bit.bitwarden.ui.vault.feature.itemlisting.util.messageResourceId
 import com.x8bit.bitwarden.ui.vault.feature.util.canAssignToCollections
 import com.x8bit.bitwarden.ui.vault.feature.util.hasDeletePermissionInAtLeastOneCollection
@@ -372,12 +371,7 @@ class VaultAddEditViewModel @Inject constructor(
     @Suppress("LongMethod")
     private fun handleAttachmentFileReceive(action: VaultAddEditAction.Common.AttachmentFileReceive) {
         val fileData = action.fileData
-        // The file picker only offers pictures and PDFs, but not every file source obeys it.
         val errorMessage = when {
-            fileData.fileName.toPreviewFileType() == null -> {
-                BitwardenString.only_pictures_and_pdf_files_can_be_attached
-            }
-
             fileData.sizeBytes > MAX_ATTACHMENT_SIZE_BYTES -> BitwardenString.max_file_size
             else -> null
         }
