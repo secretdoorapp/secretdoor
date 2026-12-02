@@ -44,6 +44,24 @@ final class AppModel {
     /// Covers the screen while the app is in the app switcher.
     var isObscured = false
     var isBiometricUnlockEnabled = false
+    var isPinUnlockEnabled = false
+    /// True while the screen is being recorded, mirrored or AirPlayed.
+    var isScreenCaptured = false
+
+    /// Cover the vault while the screen is being recorded or mirrored.
+    var blanksScreenWhenRecording: Bool {
+        get {
+            access(keyPath: \.blanksScreenWhenRecording)
+            return UserDefaults.standard.object(forKey: "blankScreenWhenRecording") as? Bool ?? true
+        }
+        set {
+            withMutation(keyPath: \.blanksScreenWhenRecording) {
+                UserDefaults.standard.set(newValue, forKey: "blankScreenWhenRecording")
+            }
+        }
+    }
+
+    var coversScreen: Bool { isObscured || (blanksScreenWhenRecording && isScreenCaptured) }
     let autoBackup = AutoBackupManager()
 
     private var backgroundedAt: Date?
@@ -106,6 +124,7 @@ final class AppModel {
     /// Face ID keys disappear when the enrolled faces or fingers change.
     func refreshBiometricState() {
         isBiometricUnlockEnabled = activeMeta.map { Keychain.hasBiometricKey(userId: $0.userId) } ?? false
+        isPinUnlockEnabled = activeMeta.map { Keychain.hasPin(userId: $0.userId) } ?? false
     }
 
     // MARK: Creating and restoring
@@ -147,6 +166,37 @@ final class AppModel {
             try Keychain.readBiometricKey(userId: meta.userId, reason: reason)
         }.value
         try open(meta: meta, userKey: userKey)
+    }
+
+    /// Unlocks with the PIN. Wrong PINs are counted; see `PinUnlock`.
+    func unlockWithPin(_ pin: String) async throws {
+        guard let meta = activeMeta else { throw VaultError.noVault }
+        let result = await Task.detached(priority: .userInitiated) {
+            Result { try PinUnlock.unlock(pin: pin, userId: meta.userId) }
+        }.value
+        refreshBiometricState()
+        try open(meta: meta, userKey: result.get())
+    }
+
+    func setPin(_ pin: String) async throws {
+        guard let session else { return }
+        let userKey = session.userKey
+        let userId = session.userId
+        try await Task.detached(priority: .userInitiated) {
+            try PinUnlock.set(pin: pin, userKey: userKey, userId: userId)
+        }.value
+        refreshBiometricState()
+    }
+
+    func removePin() {
+        guard let session else { return }
+        Keychain.deletePin(userId: session.userId)
+        refreshBiometricState()
+    }
+
+    func updateScreenCaptured() {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        isScreenCaptured = scenes.contains { $0.screen.isCaptured }
     }
 
     /// Checks the master password of the unlocked vault (for "master password re-prompt").
@@ -253,6 +303,7 @@ final class AppModel {
         switch phase {
         case .active:
             isObscured = false
+            updateScreenCaptured()
             if let backgroundedAt, self.phase == .unlocked {
                 let timeout = autoLockTimeout
                 if timeout != .onRestart, Date().timeIntervalSince(backgroundedAt) >= Double(timeout.rawValue) {
