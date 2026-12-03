@@ -16,7 +16,11 @@ struct AutoFillRootView: View {
                 case .locked:
                     AutoFillUnlockView()
                 case .unlocked:
-                    AutoFillListView()
+                    if model.isSaving {
+                        AutoFillSaveView()
+                    } else {
+                        AutoFillListView()
+                    }
                 }
             }
             .toolbar {
@@ -47,7 +51,7 @@ private struct AutoFillUnlockView: View {
                     .padding(.top, 24)
                     .accessibilityHidden(true)
                 VStack(spacing: 4) {
-                    Text("Unlock to fill a password").font(.title3.bold())
+                    Text(model.isSaving ? "Unlock to save a password" : "Unlock to fill a password").font(.title3.bold())
                     if let host = model.targetHost {
                         Text(host).foregroundStyle(.secondary)
                     }
@@ -237,6 +241,90 @@ private struct LoginRow: View {
                     Image(systemName: "lock").foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+}
+
+
+/// Asks whether to save the password iOS saw being entered, as a new login or as a new password
+/// for a login that is already saved.
+private struct AutoFillSaveView: View {
+    @Environment(AutoFillModel.self) private var model
+    @State private var name = ""
+    @State private var username = ""
+    @State private var password = ""
+    @State private var isRevealed = false
+    @State private var error: String?
+
+    var body: some View {
+        let existing = model.existingLogin
+        let request = model.saveRequest
+        Form {
+            if let existing {
+                Section {
+                    if existing.login.password == (request?.password ?? "") {
+                        Text("This login is already saved as \(existing.name).")
+                    } else {
+                        Text("A login for this website and user name is saved as \(existing.name). Saving replaces its password.")
+                    }
+                }
+            }
+            Section("Website") {
+                Text(model.targetHost ?? request?.serviceIdentifier ?? "")
+            }
+            Section {
+                if existing == nil {
+                    TextField("Name", text: $name)
+                }
+                TextField("Username", text: $username)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                HStack {
+                    Group {
+                        if isRevealed {
+                            TextField("Password", text: $password)
+                        } else {
+                            SecureField("Password", text: $password)
+                        }
+                    }
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    Button {
+                        isRevealed.toggle()
+                    } label: {
+                        Image(systemName: isRevealed ? "eye.slash" : "eye").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.borderless)
+                }
+            }
+            if let error {
+                Section { Text(error).foregroundStyle(.red) }
+            }
+            Section {
+                Button(existing == nil ? "Save login" : "Update password") { save(existing: existing) }
+                    .disabled(password.isEmpty || (existing == nil && name.trimmingCharacters(in: .whitespaces).isEmpty))
+            }
+        }
+        .navigationTitle(existing == nil ? "Save password" : "Update password")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            guard let request, name.isEmpty, password.isEmpty else { return }
+            name = request.title?.isEmpty == false ? (request.title ?? "") : (model.targetHost ?? request.serviceIdentifier)
+            username = request.username
+            password = request.password
+        }
+    }
+
+    private func save(existing: CipherView?) {
+        do {
+            try model.save(
+                name: name.trimmingCharacters(in: .whitespaces),
+                username: username,
+                password: password,
+                replacing: existing
+            )
+        } catch {
+            self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
 }

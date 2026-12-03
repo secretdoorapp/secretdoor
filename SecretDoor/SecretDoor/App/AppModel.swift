@@ -351,6 +351,8 @@ final class AppModel {
         case .active:
             isObscured = false
             updateScreenCaptured()
+            // The AutoFill extension may have saved a password while the app was away.
+            if self.phase == .unlocked { try? session?.reload() }
             if let backgroundedAt, self.phase == .unlocked {
                 let timeout = autoLockTimeout
                 if timeout != .onRestart, Date().timeIntervalSince(backgroundedAt) >= Double(timeout.rawValue) {
