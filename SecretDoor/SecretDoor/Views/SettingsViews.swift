@@ -571,6 +571,8 @@ struct BackupSettingsView: View {
     @Environment(VaultSession.self) private var session
     @State private var exportDocument: BackupDocument?
     @State private var isExporting = false
+    /// The save dialog is open to choose the file automatic backups overwrite, not for a one-off backup.
+    @State private var exportsAutoBackupFile = false
     /// What the file picker is open for (one `fileImporter` per view works reliably).
     @State private var picking = Picking.backup
     @State private var isPicking = false
@@ -617,8 +619,25 @@ struct BackupSettingsView: View {
                 )) {
                     ForEach(AutoBackupManager.Frequency.allCases) { Text($0.title).tag($0) }
                 }
-                .disabled(settings.folderBookmark == nil)
-                if settings.folderBookmark != nil {
+                .disabled(!(settings.fileBookmark != nil || settings.folderBookmark != nil))
+                Button {
+                    do {
+                        let key = Keychain.readBackupKey(userId: session.userId)
+                        let data = try key.map { try model.storage.makeBackup(userId: session.userId, fileKey: $0) } ?? session.makeBackup()
+                        exportDocument = BackupDocument(data: data)
+                        exportsAutoBackupFile = true
+                        isExporting = true
+                    } catch {
+                        self.error = error.displayMessage
+                    }
+                } label: {
+                    LabeledContent {
+                        Text(settings.fileName ?? String(localized: "Not set"))
+                    } label: {
+                        Label("Backup file (Google Drive)", systemImage: "doc.badge.arrow.up")
+                    }
+                }
+                if settings.fileBookmark != nil || settings.folderBookmark != nil {
                     Button {
                         model.autoBackup.runIfDue(storage: model.storage, meta: session.meta, force: true)
                     } label: {
@@ -639,7 +658,7 @@ struct BackupSettingsView: View {
             } header: {
                 Text("Automatic backup")
             } footer: {
-                Text("SecretDoor rewrites \"\(session.meta.displayName).secretdoor\" in the chosen folder when a backup is due, the next time you leave the app or change the vault. iCloud Drive keeps earlier versions of the file.")
+                Text("SecretDoor rewrites the backup file when a backup is due, the next time you leave the app or change the vault. Pick a folder (for example in iCloud Drive), or choose a backup file, which also works with Google Drive. If both are set, the file is used.")
             }
 
             Section {
@@ -667,8 +686,17 @@ struct BackupSettingsView: View {
             contentType: .secretDoorBackup,
             defaultFilename: session.backupFileName
         ) { result in
-            if case let .failure(failure) = result { error = failure.displayMessage }
+            let forAutoBackup = exportsAutoBackupFile
+            exportsAutoBackupFile = false
             exportDocument = nil
+            switch result {
+            case let .success(url):
+                if forAutoBackup {
+                    do { try model.autoBackup.setFile(url, userId: session.userId) } catch { self.error = error.displayMessage }
+                }
+            case let .failure(failure):
+                error = failure.displayMessage
+            }
         }
         .fileImporter(
             isPresented: $isPicking,

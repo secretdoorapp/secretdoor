@@ -22,6 +22,27 @@ final class AutoFillModel {
     /// The login chosen in the QuickType bar, filled right after unlocking.
     @ObservationIgnored private var requestedCipherId: String?
 
+    /// A password iOS saw being entered, to be saved to the vault (nil when filling).
+    struct SaveRequest: Equatable {
+        var serviceIdentifier: String
+        var username: String
+        var password: String
+        var title: String?
+    }
+
+    private(set) var saveRequest: SaveRequest?
+    var isSaving: Bool { saveRequest != nil }
+
+    /// The saved login for the same website and user name, if there is one.
+    var existingLogin: CipherView? {
+        guard let request = saveRequest else { return nil }
+        return logins.first {
+            UriMatcher.matches($0.login, target: request.serviceIdentifier)
+                && $0.login.username.caseInsensitiveCompare(request.username) == .orderedSame
+        }
+    }
+
+    @ObservationIgnored var completeSave: () -> Void = {}
     @ObservationIgnored var complete: (ASPasswordCredential) -> Void = { _ in }
     @ObservationIgnored var cancel: () -> Void = {}
 
@@ -37,6 +58,11 @@ final class AutoFillModel {
         requestedCipherId = requested?.cipherId
         let activeId = requested?.userId ?? storage.registry().activeUserId
         selectVault(vaults.first { $0.userId == activeId } ?? vaults.first)
+    }
+
+    func startSaving(serviceIdentifier: ASCredentialServiceIdentifier, username: String, password: String, title: String?) {
+        saveRequest = SaveRequest(serviceIdentifier: serviceIdentifier.identifier, username: username, password: password, title: title)
+        start(serviceIdentifiers: [serviceIdentifier], recordIdentifier: nil)
     }
 
     func selectVault(_ meta: VaultMeta?) {
@@ -61,7 +87,9 @@ final class AutoFillModel {
 
     func unlockWithBiometrics() async throws {
         guard let meta else { throw VaultError.noVault }
-        let reason = String(localized: "Unlock \(meta.displayName) to fill a password")
+        let reason = isSaving
+            ? String(localized: "Unlock \(meta.displayName) to save a password")
+            : String(localized: "Unlock \(meta.displayName) to fill a password")
         let key = try await Task.detached(priority: .userInitiated) {
             try Keychain.readBiometricKey(userId: meta.userId, reason: reason)
         }.value
@@ -110,6 +138,39 @@ final class AutoFillModel {
         pendingReprompt = nil
         fill(login)
         return true
+    }
+
+    // MARK: Saving
+
+    /// Adds a new login for the website, or changes the password of `existing`.
+    func save(name: String, username: String, password: String, replacing existing: CipherView?) throws {
+        guard let meta, let userKey, let request = saveRequest else { throw VaultError.noVault }
+        var records = try storage.records(userId: meta.userId)
+        if let existing, let index = records.ciphers.firstIndex(where: { $0["id"]?.stringValue == existing.id }) {
+            var view = existing
+            if !view.login.password.isEmpty, view.login.password != password {
+                view.passwordHistory.insert(PasswordHistoryView(password: view.login.password, lastUsedDate: Date()), at: 0)
+                view.passwordHistory = Array(view.passwordHistory.prefix(5))
+                view.login.passwordRevisionDate = Date()
+            }
+            view.login.username = username
+            view.login.password = password
+            records.ciphers[index] = try CipherCrypto.encrypt(view, original: records.ciphers[index], userKey: userKey)
+        } else {
+            var view = CipherView(type: .login)
+            view.name = name
+            view.login.username = username
+            view.login.password = password
+            if let host = UriMatcher.host(of: request.serviceIdentifier) {
+                view.login.uris = [LoginUriView(uri: "https://" + host)]
+            }
+            records.ciphers.append(try CipherCrypto.encrypt(view, original: nil, userKey: userKey))
+        }
+        try storage.saveCiphers(records.ciphers, userId: meta.userId)
+        // Offer the login above the keyboard as well.
+        let all = records.ciphers.compactMap { CipherCrypto.decrypt($0, userKey: userKey) }
+        AutoFillIdentities.update(userId: meta.userId, ciphers: all)
+        completeSave()
     }
 
     private func fill(_ login: CipherView) {
