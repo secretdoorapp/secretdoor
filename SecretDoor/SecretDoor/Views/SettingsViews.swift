@@ -79,8 +79,11 @@ struct AccountSecurityView: View {
                 )) {
                     Label("Unlock with PIN", systemImage: "number.circle")
                 }
-                Toggle(isOn: $model.blanksScreenWhenRecording) {
-                    Label("Hide screen while recording", systemImage: "record.circle")
+                Toggle(isOn: Binding(
+                    get: { !model.blanksScreenWhenRecording },
+                    set: { model.blanksScreenWhenRecording = !$0 }
+                )) {
+                    Label("Allow screen recording", systemImage: "record.circle")
                 }
                 Picker(selection: $model.autoLockTimeout) {
                     ForEach(AutoLockTimeout.allCases) { Text($0.title).tag($0) }
@@ -320,12 +323,14 @@ struct OtherSettingsView: View {
         Form {
             Section {
                 Picker(selection: $model.clipboardClearSeconds) {
+                    Text("Never").tag(0)
                     Text("10 seconds").tag(10)
+                    Text("20 seconds").tag(20)
                     Text("30 seconds").tag(30)
                     Text("1 minute").tag(60)
                     Text("90 seconds").tag(90)
+                    Text("2 minutes").tag(120)
                     Text("5 minutes").tag(300)
-                    Text("Never").tag(0)
                 } label: {
                     Label("Clear clipboard", systemImage: "doc.on.clipboard")
                 }
@@ -351,6 +356,9 @@ struct AboutSettingsView: View {
                 }
                 Link(destination: URL(string: "https://github.com/secretdoorapp/secretdoor")!) {
                     Label("Source code", systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+                Link(destination: URL(string: "https://github.com/secretdoorapp/secretdoor/blob/main/NOTICE.md")!) {
+                    Label("Open source notices", systemImage: "doc.text")
                 }
                 NavigationLink {
                     AboutView()
@@ -564,8 +572,6 @@ struct FoldersView: View {
     }
 }
 
-private enum Picking { case folder, backup }
-
 struct BackupSettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(VaultSession.self) private var session
@@ -573,8 +579,6 @@ struct BackupSettingsView: View {
     @State private var isExporting = false
     /// The save dialog is open to choose the file automatic backups overwrite, not for a one-off backup.
     @State private var exportsAutoBackupFile = false
-    /// What the file picker is open for (one `fileImporter` per view works reliably).
-    @State private var picking = Picking.backup
     @State private var isPicking = false
     @State private var importData: Data?
     @State private var asksImportMode = false
@@ -604,23 +608,6 @@ struct BackupSettingsView: View {
 
             Section {
                 Button {
-                    picking = .folder
-                    isPicking = true
-                } label: {
-                    LabeledContent {
-                        Text(settings.folderName ?? String(localized: "Not set"))
-                    } label: {
-                        Label("Backup folder", systemImage: "folder")
-                    }
-                }
-                Picker("Frequency", selection: Binding(
-                    get: { settings.frequency },
-                    set: { model.autoBackup.setFrequency($0, userId: session.userId) }
-                )) {
-                    ForEach(AutoBackupManager.Frequency.allCases) { Text($0.title).tag($0) }
-                }
-                .disabled(!(settings.fileBookmark != nil || settings.folderBookmark != nil))
-                Button {
                     do {
                         let key = Keychain.readBackupKey(userId: session.userId)
                         let data = try key.map { try model.storage.makeBackup(userId: session.userId, fileKey: $0) } ?? session.makeBackup()
@@ -634,10 +621,17 @@ struct BackupSettingsView: View {
                     LabeledContent {
                         Text(settings.fileName ?? String(localized: "Not set"))
                     } label: {
-                        Label("Backup file (Google Drive)", systemImage: "doc.badge.arrow.up")
+                        Label("Backup file", systemImage: "doc.badge.arrow.up")
                     }
                 }
-                if settings.fileBookmark != nil || settings.folderBookmark != nil {
+                Picker("Frequency", selection: Binding(
+                    get: { settings.frequency },
+                    set: { model.autoBackup.setFrequency($0, userId: session.userId) }
+                )) {
+                    ForEach(AutoBackupManager.Frequency.allCases) { Text($0.title).tag($0) }
+                }
+                .disabled(settings.fileBookmark == nil)
+                if settings.fileBookmark != nil {
                     Button {
                         model.autoBackup.runIfDue(storage: model.storage, meta: session.meta, force: true)
                     } label: {
@@ -658,7 +652,7 @@ struct BackupSettingsView: View {
             } header: {
                 Text("Automatic backup")
             } footer: {
-                Text("SecretDoor rewrites the backup file when a backup is due, the next time you leave the app or change the vault. Pick a folder (for example in iCloud Drive), or choose a backup file, which also works with Google Drive. If both are set, the file is used.")
+                Text("Choose where to save the backup file, for example in iCloud Drive or Google Drive. SecretDoor rewrites it when a backup is due, the next time you leave the app or change the vault.")
             }
 
             Section {
@@ -674,7 +668,6 @@ struct BackupSettingsView: View {
         .navigationTitle("Backup")
         .confirmationDialog("Import backup", isPresented: $asksImportMode, titleVisibility: .visible) {
             Button("Merge into this vault") {
-                picking = .backup
                 isPicking = true
             }
             Button("Add as a separate vault") { model.startAddingVault(restoringBackup: true) }
@@ -700,19 +693,12 @@ struct BackupSettingsView: View {
         }
         .fileImporter(
             isPresented: $isPicking,
-            allowedContentTypes: picking == .folder ? [.folder] : [.secretDoorBackup, .data, .item]
+            allowedContentTypes: [.secretDoorBackup, .data, .item]
         ) { result in
-            let mode = picking
             do {
-                let url = try result.get()
-                if mode == .folder {
-                    try model.autoBackup.setFolder(url, userId: session.userId)
-                    model.autoBackup.runIfDue(storage: model.storage, meta: session.meta, force: true)
-                } else {
-                    let data = try readPickedFile(url)
-                    _ = try BackupFile.inspect(data)
-                    importData = data
-                }
+                let data = try readPickedFile(try result.get())
+                _ = try BackupFile.inspect(data)
+                importData = data
             } catch {
                 self.error = error.displayMessage
             }
@@ -812,6 +798,8 @@ struct AutoFillSettingsView: View {
     @State private var isEnabled: Bool?
     @State private var showsSuggestions = SharedContainer.showsKeyboardSuggestions
     @State private var copiesTotp = SharedContainer.copiesTotpAfterFill
+    @State private var defaultMatch = SharedContainer.defaultUriMatch
+    @State private var pendingMatch: UriMatchType?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -851,9 +839,45 @@ struct AutoFillSettingsView: View {
             } footer: {
                 Text("For logins with an authenticator key, the current code is copied so you can paste it on the next page.")
             }
+
+            Section {
+                Picker("Default URI match detection", selection: Binding(
+                    get: { defaultMatch },
+                    set: { value in
+                        if value == .startsWith || value == .regularExpression { pendingMatch = value } else { setDefaultMatch(value) }
+                    }
+                )) {
+                    ForEach(UriMatchType.allCases) { Text($0.title).tag($0) }
+                }
+            } footer: {
+                Text("URI match detection controls how SecretDoor identifies autofill suggestions.")
+            }
+
+            Section {
+                NavigationLink("Block autofill") { BlockAutoFillView() }
+            } footer: {
+                Text("SecretDoor suggests no logins for these websites. iOS may still show its key button, and you can still search for a login yourself.")
+            }
         }
         .navigationTitle("Autofill")
         .task(id: scenePhase) { await refreshState() }
+        .alert(
+            "Are you sure you want to use \u{201C}\(pendingMatch?.title ?? "")\u{201D}?",
+            isPresented: Binding(get: { pendingMatch != nil }, set: { if !$0 { pendingMatch = nil } })
+        ) {
+            Button("Yes") {
+                if let pendingMatch { setDefaultMatch(pendingMatch) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This is an advanced option with increased risk of exposing credentials if used incorrectly.")
+        }
+    }
+
+    private func setDefaultMatch(_ value: UriMatchType) {
+        defaultMatch = value
+        SharedContainer.defaultUriMatch = value
+        model.updateAutoFillSuggestions()
     }
 
     private func refreshState() async {
@@ -914,5 +938,63 @@ struct PinSetupView: View {
                 self.error = error.displayMessage
             }
         }
+    }
+}
+
+/// Settings > Autofill > Block autofill: websites SecretDoor offers no logins for.
+struct BlockAutoFillView: View {
+    @Environment(AppModel.self) private var model
+    @State private var uris = SharedContainer.blockedUris
+    @State private var newUri = ""
+    @State private var showsEditor = false
+    @State private var error: String?
+
+    var body: some View {
+        List {
+            ForEach(uris, id: \.self) { Text($0) }
+                .onDelete { offsets in
+                    uris.remove(atOffsets: offsets)
+                    save()
+                }
+        }
+        .overlay {
+            if uris.isEmpty {
+                ContentUnavailableView("No blocked websites", systemImage: "hand.raised")
+            }
+        }
+        .navigationTitle("Block autofill")
+        .toolbar {
+            Button {
+                newUri = ""
+                showsEditor = true
+            } label: {
+                Label("Add website", systemImage: "plus")
+            }
+        }
+        .alert("Add website", isPresented: $showsEditor) {
+            TextField("https://example.com", text: $newUri)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Save") { add() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Swipe left on a website to remove it.")
+        }
+        .errorAlert($error)
+    }
+
+    private func add() {
+        let value = newUri.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard UriMatcher.host(of: value) != nil else {
+            error = String(localized: "Enter a website address.")
+            return
+        }
+        if !uris.contains(value) { uris.append(value) }
+        save()
+    }
+
+    private func save() {
+        SharedContainer.blockedUris = uris
+        model.updateAutoFillSuggestions()
     }
 }

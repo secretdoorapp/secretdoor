@@ -9,8 +9,8 @@ import com.bitwarden.ui.platform.theme.BitwardenTheme
  */
 @Composable
 fun bitwardenTopAppBarColors(): TopAppBarColors = TopAppBarColors(
-    containerColor = BitwardenTheme.colorScheme.background.secondary,
-    scrolledContainerColor = BitwardenTheme.colorScheme.background.secondary,
+    containerColor = BitwardenTheme.colorScheme.background.primary,
+    scrolledContainerColor = BitwardenTheme.colorScheme.background.primary,
     navigationIconContentColor = BitwardenTheme.colorScheme.icon.primary,
     titleContentColor = BitwardenTheme.colorScheme.text.primary,
     actionIconContentColor = BitwardenTheme.colorScheme.icon.primary,

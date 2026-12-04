@@ -16,5 +16,5 @@ fun bitwardenNavigationBarItemColors(): NavigationBarItemColors = NavigationBarI
     selectedTextColor = BitwardenTheme.colorScheme.icon.secondary,
     unselectedTextColor = BitwardenTheme.colorScheme.icon.primary,
     disabledTextColor = BitwardenTheme.colorScheme.outlineButton.foregroundDisabled,
-    selectedIndicatorColor = Color.Transparent,
+    selectedIndicatorColor = BitwardenTheme.colorScheme.background.primary,
 )

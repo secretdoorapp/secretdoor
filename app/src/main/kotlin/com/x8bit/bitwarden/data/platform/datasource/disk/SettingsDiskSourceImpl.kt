@@ -27,6 +27,8 @@ private const val BLOCKED_AUTOFILL_URIS_KEY = "autofillBlacklistedUris"
 private const val VAULT_LAST_SYNC_TIME = "vaultLastSyncTime"
 private const val VAULT_TIMEOUT_ACTION_KEY = "vaultTimeoutAction"
 private const val VAULT_TIME_IN_MINUTES_KEY = "vaultTimeout"
+private const val ON_APP_RESTART_MINUTES = -1
+private val LISTED_TIMEOUT_MINUTES = listOf(0, 1, 5, 15, 30, 60, 240)
 private const val DEFAULT_URI_MATCH_TYPE_KEY = "defaultUriMatch"
 private const val DISABLE_AUTO_TOTP_COPY_KEY = "disableAutoTotpCopy"
 private const val DISABLE_AUTOFILL_SAVE_PROMPT_KEY = "autofillDisableSavePrompt"
@@ -139,6 +141,7 @@ class SettingsDiskSourceImpl(
 
     init {
         migrateScreenCaptureSetting()
+        migrateVaultTimeouts()
     }
 
     override var appLanguage: AppLanguage?
@@ -907,5 +910,27 @@ class SettingsDiskSourceImpl(
         if (screenCaptureSettings.isEmpty()) return
         screenCaptureAllowed = screenCaptureSettings.all { it.value == true }
         screenCaptureSettings.forEach { sharedPreferences.edit(commit = true) { remove(it.key) } }
+    }
+
+    /**
+     * SecretDoor offers a fixed list of session timeouts. A "Never" timeout (no stored minutes)
+     * becomes "On app restart", and a custom one is rounded down to the nearest listed time.
+     */
+    private fun migrateVaultTimeouts() {
+        sharedPreferences
+            .all
+            .keys
+            .filter { it.contains(other = "${VAULT_TIMEOUT_ACTION_KEY}_") }
+            .map { it.substringAfter(delimiter = "${VAULT_TIMEOUT_ACTION_KEY}_") }
+            .forEach { userId ->
+                val minutes = getVaultTimeoutInMinutes(userId = userId)
+                val listed = when {
+                    minutes == null || minutes < 0 -> ON_APP_RESTART_MINUTES
+                    else -> LISTED_TIMEOUT_MINUTES.last { it <= minutes }
+                }
+                if (listed != minutes) {
+                    storeVaultTimeoutInMinutes(userId = userId, vaultTimeoutInMinutes = listed)
+                }
+            }
     }
 }

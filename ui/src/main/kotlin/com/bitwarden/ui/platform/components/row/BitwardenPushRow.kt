@@ -72,7 +72,7 @@ fun BitwardenPushRow(
             leadingIcon?.let {
                 BitwardenIcon(
                     iconData = it,
-                    tint = BitwardenTheme.colorScheme.icon.primary,
+                    tint = BitwardenTheme.colorScheme.icon.secondary,
                     modifier = Modifier.size(size = 24.dp),
                 )
                 Spacer(modifier = Modifier.width(width = 12.dp))
@@ -118,7 +118,7 @@ private fun TrailingContent(
         Icon(
             painter = rememberVectorPainter(id = BitwardenDrawable.ic_chevron_right),
             contentDescription = null,
-            tint = BitwardenTheme.colorScheme.icon.primary,
+            tint = BitwardenTheme.colorScheme.text.secondary,
             modifier = Modifier
                 .mirrorIfRtl()
                 .size(size = 16.dp),

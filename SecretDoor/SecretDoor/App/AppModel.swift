@@ -523,6 +523,22 @@ final class VaultSession {
         return url
     }
 
+    // MARK: Generator history
+
+    var generatorHistory: [GeneratedPassword] { storage.generatorHistory(userId: userId, userKey: userKey) }
+
+    func recordGenerated(_ password: String) {
+        do {
+            try storage.addToGeneratorHistory(password, userId: userId, userKey: userKey)
+        } catch {
+            NSLog("SecretDoor: saving the generator history failed: \(error)")
+        }
+    }
+
+    func clearGeneratorHistory() throws {
+        try storage.clearGeneratorHistory(userId: userId)
+    }
+
     // MARK: Folders
 
     func saveFolder(_ folder: FolderView) throws {

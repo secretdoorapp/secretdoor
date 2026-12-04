@@ -634,7 +634,7 @@ class VaultItemListingScreenTest : BitwardenComposeTest() {
 
     @Test
     fun `Folders text should be displayed according to state`() {
-        val folders = "MY FOLDERS (1)"
+        val folders = "My folders (1)"
         mutableStateFlow.update { DEFAULT_STATE }
         composeTestRule
             .onNodeWithText(text = folders)
@@ -663,7 +663,7 @@ class VaultItemListingScreenTest : BitwardenComposeTest() {
     fun `Folders text count should be displayed according to state`() {
         mutableStateFlow.update { DEFAULT_STATE }
         composeTestRule
-            .onNodeWithText(text = "MY FOLDERS (1)")
+            .onNodeWithText(text = "My folders (1)")
             .assertDoesNotExist()
 
         mutableStateFlow.update {
@@ -677,7 +677,7 @@ class VaultItemListingScreenTest : BitwardenComposeTest() {
             )
         }
         composeTestRule
-            .onNodeWithTextAfterScroll(text = "MY FOLDERS (1)")
+            .onNodeWithTextAfterScroll(text = "My folders (1)")
             .assertIsDisplayed()
 
         mutableStateFlow.update {
@@ -706,7 +706,7 @@ class VaultItemListingScreenTest : BitwardenComposeTest() {
         }
 
         composeTestRule
-            .onNodeWithTextAfterScroll(text = "MY FOLDERS (3)")
+            .onNodeWithTextAfterScroll(text = "My folders (3)")
             .assertIsDisplayed()
     }
 
@@ -740,7 +740,7 @@ class VaultItemListingScreenTest : BitwardenComposeTest() {
 
     @Test
     fun `Items text should be displayed according to state`() {
-        val items = "ITEMS (1)"
+        val items = "Items (1)"
         mutableStateFlow.update { DEFAULT_STATE }
         composeTestRule
             .onNodeWithText(text = items)
@@ -765,7 +765,7 @@ class VaultItemListingScreenTest : BitwardenComposeTest() {
     fun `Items text count should be displayed according to state`() {
         mutableStateFlow.update { DEFAULT_STATE }
         composeTestRule
-            .onNodeWithText(text = "ITEMS (1)")
+            .onNodeWithText(text = "Items (1)")
             .assertDoesNotExist()
 
         mutableStateFlow.update {
@@ -779,7 +779,7 @@ class VaultItemListingScreenTest : BitwardenComposeTest() {
             )
         }
         composeTestRule
-            .onNodeWithTextAfterScroll(text = "ITEMS (1)")
+            .onNodeWithTextAfterScroll(text = "Items (1)")
             .assertIsDisplayed()
 
         mutableStateFlow.update {
@@ -797,7 +797,7 @@ class VaultItemListingScreenTest : BitwardenComposeTest() {
         }
 
         composeTestRule
-            .onNodeWithTextAfterScroll(text = "ITEMS (4)")
+            .onNodeWithTextAfterScroll(text = "Items (4)")
             .assertIsDisplayed()
     }
 

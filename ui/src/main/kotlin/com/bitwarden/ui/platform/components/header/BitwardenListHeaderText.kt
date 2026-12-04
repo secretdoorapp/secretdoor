@@ -24,8 +24,8 @@ fun BitwardenListHeaderText(
 ) {
     val supportLabel = supportingLabel?.let { " ($it)" }.orEmpty()
     Text(
-        text = "${label.uppercase()}$supportLabel",
-        style = BitwardenTheme.typography.eyebrowMedium,
+        text = "$label$supportLabel",
+        style = BitwardenTheme.typography.titleMedium,
         color = BitwardenTheme.colorScheme.text.secondary,
         modifier = modifier.semantics { heading() },
     )

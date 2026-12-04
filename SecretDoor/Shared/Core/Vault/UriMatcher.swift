@@ -50,11 +50,11 @@ nonisolated public enum UriMatcher {
 
     /// Whether the login website `uri` (with match type `match`, `nil` = default) matches
     /// `target`, a URL or a bare domain from AutoFill.
-    public static func matches(uri: String, match: UriMatchType?, target: String) -> Bool {
+    public static func matches(uri: String, match: UriMatchType?, target: String, defaultMatch: UriMatchType = .domain) -> Bool {
         let uri = uri.trimmingCharacters(in: .whitespacesAndNewlines)
         let target = target.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !uri.isEmpty, !target.isEmpty else { return false }
-        switch match ?? .domain {
+        switch match ?? defaultMatch {
         case .domain:
             guard let uriHost = host(of: uri), let targetHost = host(of: target) else { return false }
             return baseDomain(of: uriHost) == baseDomain(of: targetHost)
@@ -75,8 +75,14 @@ nonisolated public enum UriMatcher {
     }
 
     /// Whether any website of `login` matches `target`.
-    public static func matches(_ login: LoginView, target: String) -> Bool {
-        login.uris.contains { matches(uri: $0.uri, match: $0.match, target: target) }
+    public static func matches(_ login: LoginView, target: String, defaultMatch: UriMatchType = .domain) -> Bool {
+        login.uris.contains { matches(uri: $0.uri, match: $0.match, target: target, defaultMatch: defaultMatch) }
+    }
+
+    /// Whether `target` is on a website the user blocked from AutoFill (same host).
+    public static func isBlocked(_ target: String, by blocked: [String]) -> Bool {
+        guard let targetHost = host(of: target) else { return false }
+        return blocked.contains { host(of: $0) == targetHost }
     }
 
     private static func port(of value: String) -> Int? {

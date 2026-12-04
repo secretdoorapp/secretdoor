@@ -152,7 +152,6 @@ fun NavGraphBuilder.settingsGraph(
         )
         accountSecurityDestination(
             onNavigateBack = { navController.popBackStack() },
-            onNavigateToDeleteAccount = onNavigateToDeleteAccount,
             onNavigateToChangeMasterPassword = onNavigateToChangeMasterPassword,
             onNavigateToSetupUnlockScreen = onNavigateToSetupUnlockScreen,
         )

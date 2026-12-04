@@ -1,10 +1,9 @@
 package com.x8bit.bitwarden.ui.platform.feature.settings.about
 
-import androidx.compose.foundation.layout.Box
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,12 +18,13 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -34,8 +34,8 @@ import com.bitwarden.ui.platform.base.util.mirrorIfRtl
 import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
 import com.bitwarden.ui.platform.components.appbar.BitwardenTopAppBar
 import com.bitwarden.ui.platform.components.button.model.BitwardenHelpButtonData
+import com.bitwarden.ui.platform.components.header.BitwardenListHeaderText
 import com.bitwarden.ui.platform.components.model.CardStyle
-import com.bitwarden.ui.platform.components.row.BitwardenExternalLinkRow
 import com.bitwarden.ui.platform.components.row.BitwardenPushRow
 import com.bitwarden.ui.platform.components.row.BitwardenTextRow
 import com.bitwarden.ui.platform.components.scaffold.BitwardenScaffold
@@ -47,7 +47,6 @@ import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 import com.bitwarden.ui.util.Text
-import com.bitwarden.ui.util.asText
 import com.x8bit.bitwarden.data.platform.util.SecretDoorLinks
 
 /**
@@ -90,12 +89,18 @@ fun AboutScreen(
                 intentManager.launchUri(SecretDoorLinks.LICENSE_URL.toUri())
             }
 
+            AboutEvent.NavigateToSupport -> {
+                intentManager.launchUri(SecretDoorLinks.SUPPORT_URL.toUri())
+            }
+
             AboutEvent.NavigateToNotices -> {
                 intentManager.launchUri(SecretDoorLinks.NOTICES_URL.toUri())
             }
         }
     }
 
+    var isPrivacyAndLicenseShown by rememberSaveable { mutableStateOf(value = false) }
+    BackHandler(enabled = isPrivacyAndLicenseShown) { isPrivacyAndLicenseShown = false }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     BitwardenScaffold(
         modifier = Modifier
@@ -103,36 +108,56 @@ fun AboutScreen(
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             BitwardenTopAppBar(
-                title = stringResource(id = BitwardenString.about),
+                title = stringResource(
+                    id = if (isPrivacyAndLicenseShown) {
+                        BitwardenString.privacy_and_license
+                    } else {
+                        BitwardenString.about
+                    },
+                ),
                 scrollBehavior = scrollBehavior,
                 navigationIcon = rememberVectorPainter(id = BitwardenDrawable.ic_back),
                 navigationIconContentDescription = stringResource(id = BitwardenString.back),
-                onNavigationIconClick = { viewModel.trySendAction(AboutAction.BackClick) },
+                onNavigationIconClick = {
+                    if (isPrivacyAndLicenseShown) {
+                        isPrivacyAndLicenseShown = false
+                    } else {
+                        viewModel.trySendAction(AboutAction.BackClick)
+                    }
+                },
             )
         },
     ) {
-        AboutScreenContent(
-            state = state,
-            modifier = Modifier.fillMaxSize(),
-            onHelpCenterClick = { viewModel.trySendAction(AboutAction.HelpCenterClick) },
-            onPrivacyPolicyClick = { viewModel.trySendAction(AboutAction.PrivacyPolicyClick) },
-            onSourceCodeClick = { viewModel.trySendAction(AboutAction.SourceCodeClick) },
-            onLicenseClick = { viewModel.trySendAction(AboutAction.LicenseClick) },
-            onNoticesClick = { viewModel.trySendAction(AboutAction.NoticesClick) },
-            onSubmitCrashLogsCheckedChange = {
-                viewModel.trySendAction(AboutAction.SubmitCrashLogsClick(it))
-            },
-            onFlightRecorderCheckedChange = {
-                viewModel.trySendAction(AboutAction.FlightRecorderCheckedChange(it))
-            },
-            onFlightRecorderTooltipClick = {
-                viewModel.trySendAction(AboutAction.FlightRecorderTooltipClick)
-            },
-            onViewRecordedLogsClick = {
-                viewModel.trySendAction(AboutAction.ViewRecordedLogsClick)
-            },
-            onVersionClick = { viewModel.trySendAction(AboutAction.VersionClick) },
-        )
+        if (isPrivacyAndLicenseShown) {
+            PrivacyAndLicenseContent(
+                onLicenseClick = { viewModel.trySendAction(AboutAction.LicenseClick) },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            AboutScreenContent(
+                state = state,
+                modifier = Modifier.fillMaxSize(),
+                onHelpCenterClick = { viewModel.trySendAction(AboutAction.HelpCenterClick) },
+                onPrivacyPolicyClick = { viewModel.trySendAction(AboutAction.PrivacyPolicyClick) },
+                onSourceCodeClick = { viewModel.trySendAction(AboutAction.SourceCodeClick) },
+                onSupportClick = { viewModel.trySendAction(AboutAction.SupportClick) },
+                onPrivacyAndLicenseClick = { isPrivacyAndLicenseShown = true },
+                onNoticesClick = { viewModel.trySendAction(AboutAction.NoticesClick) },
+                onSubmitCrashLogsCheckedChange = {
+                    viewModel.trySendAction(AboutAction.SubmitCrashLogsClick(it))
+                },
+                onFlightRecorderCheckedChange = {
+                    viewModel.trySendAction(AboutAction.FlightRecorderCheckedChange(it))
+                },
+                onFlightRecorderTooltipClick = {
+                    viewModel.trySendAction(AboutAction.FlightRecorderTooltipClick)
+                },
+                onViewRecordedLogsClick = {
+                    viewModel.trySendAction(AboutAction.ViewRecordedLogsClick)
+                },
+                onVersionClick = { viewModel.trySendAction(AboutAction.VersionClick) },
+            )
+        }
     }
 }
 
@@ -142,9 +167,10 @@ private fun AboutScreenContent(
     state: AboutState,
     onHelpCenterClick: () -> Unit,
     onPrivacyPolicyClick: () -> Unit,
+    onSupportClick: () -> Unit,
     onSourceCodeClick: () -> Unit,
-    onLicenseClick: () -> Unit,
     onNoticesClick: () -> Unit,
+    onPrivacyAndLicenseClick: () -> Unit,
     onSubmitCrashLogsCheckedChange: (Boolean) -> Unit,
     onFlightRecorderCheckedChange: (Boolean) -> Unit,
     onFlightRecorderTooltipClick: () -> Unit,
@@ -157,6 +183,81 @@ private fun AboutScreenContent(
             .verticalScroll(rememberScrollState()),
     ) {
         Spacer(modifier = Modifier.height(height = 12.dp))
+        CopyRow(
+            text = state.version,
+            onClick = onVersionClick,
+            modifier = Modifier
+                .standardHorizontalMargin()
+                .fillMaxWidth()
+                .testTag(tag = "CopyAboutInfoRow"),
+        )
+        BitwardenTextRow(
+            text = stringResource(id = BitwardenString.manual),
+            onClick = onHelpCenterClick,
+            cardStyle = CardStyle.Middle(),
+            leadingIconRes = BitwardenDrawable.ic_file_text,
+            isExternalLink = true,
+            modifier = Modifier
+                .standardHorizontalMargin()
+                .fillMaxWidth()
+                .testTag(tag = "BitwardenHelpCenterRow"),
+        )
+        BitwardenTextRow(
+            text = stringResource(id = BitwardenString.privacy_policy),
+            onClick = onPrivacyPolicyClick,
+            cardStyle = CardStyle.Middle(),
+            leadingIconRes = BitwardenDrawable.ic_shield,
+            isExternalLink = true,
+            modifier = Modifier
+                .standardHorizontalMargin()
+                .fillMaxWidth()
+                .testTag(tag = "PrivacyPolicyRow"),
+        )
+        BitwardenTextRow(
+            text = stringResource(id = BitwardenString.support_page),
+            onClick = onSupportClick,
+            cardStyle = CardStyle.Middle(),
+            leadingIconRes = BitwardenDrawable.ic_question_circle,
+            isExternalLink = true,
+            modifier = Modifier
+                .standardHorizontalMargin()
+                .fillMaxWidth()
+                .testTag(tag = "SupportRow"),
+        )
+        BitwardenTextRow(
+            text = stringResource(id = BitwardenString.source_code),
+            onClick = onSourceCodeClick,
+            cardStyle = CardStyle.Middle(),
+            leadingIconRes = BitwardenDrawable.ic_puzzle,
+            isExternalLink = true,
+            modifier = Modifier
+                .standardHorizontalMargin()
+                .fillMaxWidth()
+                .testTag(tag = "SourceCodeRow"),
+        )
+        BitwardenTextRow(
+            text = stringResource(id = BitwardenString.open_source_notices),
+            onClick = onNoticesClick,
+            cardStyle = CardStyle.Middle(),
+            leadingIconRes = BitwardenDrawable.ic_external_link,
+            isExternalLink = true,
+            modifier = Modifier
+                .standardHorizontalMargin()
+                .fillMaxWidth()
+                .testTag(tag = "NoticesRow"),
+        )
+        BitwardenTextRow(
+            text = stringResource(id = BitwardenString.privacy_and_license),
+            onClick = onPrivacyAndLicenseClick,
+            cardStyle = CardStyle.Bottom,
+            leadingIconRes = BitwardenDrawable.ic_info_circle,
+            isExternalLink = false,
+            modifier = Modifier
+                .standardHorizontalMargin()
+                .fillMaxWidth()
+                .testTag(tag = "PrivacyAndLicenseRow"),
+        )
+        Spacer(modifier = Modifier.height(height = 16.dp))
         CrashLogsCard(
             isVisible = state.shouldShowCrashLogsButton,
             isEnabled = state.isSubmitCrashLogsEnabled,
@@ -169,112 +270,66 @@ private fun AboutScreenContent(
             onFlightRecorderTooltipClick = onFlightRecorderTooltipClick,
             onViewRecordedLogsClick = onViewRecordedLogsClick,
         )
-        BitwardenExternalLinkRow(
-            text = stringResource(id = BitwardenString.bitwarden_help_center),
-            onConfirmClick = onHelpCenterClick,
-            dialogTitle = stringResource(id = BitwardenString.continue_to_help_center),
-            dialogMessage = stringResource(
-                id = BitwardenString.learn_more_about_how_to_use_bitwarden_on_the_help_center,
-            ),
-            withDivider = false,
-            cardStyle = CardStyle.Top(),
+        Text(
+            text = state.copyrightInfo(),
+            style = BitwardenTheme.typography.bodySmall,
+            color = BitwardenTheme.colorScheme.text.secondary,
             modifier = Modifier
                 .standardHorizontalMargin()
-                .fillMaxWidth()
-                .testTag(tag = "BitwardenHelpCenterRow"),
+                .padding(all = 16.dp),
         )
-        BitwardenExternalLinkRow(
-            text = stringResource(id = BitwardenString.privacy_policy),
-            onConfirmClick = onPrivacyPolicyClick,
-            dialogTitle = stringResource(id = BitwardenString.continue_to_privacy_policy),
-            dialogMessage = stringResource(
-                id = BitwardenString.privacy_policy_description_long,
+        Spacer(modifier = Modifier.navigationBarsPadding())
+    }
+}
+
+@Composable
+private fun PrivacyAndLicenseContent(
+    onLicenseClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+    ) {
+        listOf(
+            BitwardenString.privacy_heading to listOf(
+                BitwardenString.privacy_no_account,
+                BitwardenString.privacy_zero_knowledge,
+                BitwardenString.privacy_network,
+                BitwardenString.privacy_backups,
             ),
-            withDivider = false,
-            cardStyle = CardStyle.Middle(),
-            modifier = Modifier
-                .standardHorizontalMargin()
-                .fillMaxWidth()
-                .testTag(tag = "PrivacyPolicyRow"),
+            BitwardenString.no_responsibility_heading to
+                listOf(BitwardenString.no_responsibility_text),
+            BitwardenString.license_heading to listOf(BitwardenString.license_text),
         )
-        BitwardenExternalLinkRow(
-            text = stringResource(id = BitwardenString.source_code),
-            onConfirmClick = onSourceCodeClick,
-            dialogTitle = stringResource(id = BitwardenString.continue_to_the_source_code),
-            dialogMessage = stringResource(
-                id = BitwardenString.see_the_source_code_of_secretdoor_on_github,
-            ),
-            withDivider = false,
-            cardStyle = CardStyle.Middle(),
-            modifier = Modifier
-                .standardHorizontalMargin()
-                .fillMaxWidth()
-                .testTag(tag = "SourceCodeRow"),
-        )
-        BitwardenExternalLinkRow(
+            .forEach { (heading, paragraphs) ->
+                Spacer(modifier = Modifier.height(height = 16.dp))
+                BitwardenListHeaderText(
+                    label = stringResource(id = heading),
+                    modifier = Modifier
+                        .standardHorizontalMargin()
+                        .padding(horizontal = 16.dp),
+                )
+                paragraphs.forEach {
+                    Text(
+                        text = stringResource(id = it),
+                        style = BitwardenTheme.typography.bodyMedium,
+                        color = BitwardenTheme.colorScheme.text.primary,
+                        modifier = Modifier
+                            .standardHorizontalMargin()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
+        BitwardenTextRow(
             text = stringResource(id = BitwardenString.license_gnu_gpl_v3),
-            onConfirmClick = onLicenseClick,
-            dialogTitle = stringResource(id = BitwardenString.continue_to_the_license),
-            dialogMessage = stringResource(
-                id = BitwardenString.read_the_terms_secretdoor_is_distributed_under,
-            ),
-            withDivider = false,
-            cardStyle = CardStyle.Middle(),
+            onClick = onLicenseClick,
+            cardStyle = CardStyle.Full,
+            isExternalLink = true,
             modifier = Modifier
                 .standardHorizontalMargin()
                 .fillMaxWidth()
                 .testTag(tag = "LicenseRow"),
         )
-        BitwardenExternalLinkRow(
-            text = stringResource(id = BitwardenString.open_source_notices),
-            onConfirmClick = onNoticesClick,
-            dialogTitle = stringResource(id = BitwardenString.continue_to_the_notices),
-            dialogMessage = stringResource(
-                id = BitwardenString
-                    .see_where_the_code_comes_from_and_the_licenses_of_the_libraries_it_uses,
-            ),
-            withDivider = false,
-            cardStyle = CardStyle.Bottom,
-            modifier = Modifier
-                .standardHorizontalMargin()
-                .fillMaxWidth()
-                .testTag(tag = "NoticesRow"),
-        )
-        CopyRow(
-            text = state.version,
-            onClick = onVersionClick,
-            modifier = Modifier
-                .standardHorizontalMargin()
-                .fillMaxWidth()
-                .testTag("CopyAboutInfoRow"),
-        )
-        Text(
-            modifier = Modifier
-                .standardHorizontalMargin()
-                .fillMaxWidth()
-                .padding(vertical = 12.dp)
-                .testTag(tag = "DisclaimerText"),
-            text = stringResource(
-                id = BitwardenString
-                    .secretdoor_is_provided_as_is_without_warranty,
-            ),
-            style = BitwardenTheme.typography.bodySmall,
-            color = BitwardenTheme.colorScheme.text.secondary,
-        )
-        Box(
-            modifier = Modifier
-                .defaultMinSize(minHeight = 60.dp)
-                .standardHorizontalMargin()
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                modifier = Modifier.padding(end = 16.dp),
-                text = state.copyrightInfo.invoke(),
-                style = BitwardenTheme.typography.bodySmall,
-                color = BitwardenTheme.colorScheme.text.primary,
-            )
-        }
         Spacer(modifier = Modifier.height(height = 16.dp))
         Spacer(modifier = Modifier.navigationBarsPadding())
     }
@@ -347,7 +402,7 @@ private fun CopyRow(
         text = text(),
         onClick = onClick,
         withDivider = false,
-        cardStyle = CardStyle.Bottom,
+        cardStyle = CardStyle.Top(),
         modifier = modifier,
     ) {
         Icon(
@@ -355,37 +410,6 @@ private fun CopyRow(
             contentDescription = stringResource(id = BitwardenString.copy),
             tint = BitwardenTheme.colorScheme.icon.primary,
             modifier = Modifier.mirrorIfRtl(),
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun AboutScreenContent_preview() {
-    BitwardenTheme {
-        AboutScreenContent(
-            state = AboutState(
-                version = "Version: 1.0.0 (1)".asText(),
-                sdkVersion = "\uD83E\uDD80 SDK: 1.0.0-20250708.105256-238".asText(),
-                serverData = "\uD83C\uDF29 Server: 2025.7.1 @ US".asText(),
-                deviceData = "device_data".asText(),
-                ciData = "ci_data".asText(),
-                isSubmitCrashLogsEnabled = false,
-                copyrightInfo = "".asText(),
-                shouldShowCrashLogsButton = true,
-                isFlightRecorderEnabled = true,
-                flightRecorderSubtext = "Expires 3/21/25 at 3:20 PM".asText(),
-            ),
-            onHelpCenterClick = {},
-            onPrivacyPolicyClick = {},
-            onSourceCodeClick = {},
-            onLicenseClick = {},
-            onNoticesClick = {},
-            onSubmitCrashLogsCheckedChange = { },
-            onFlightRecorderCheckedChange = { },
-            onFlightRecorderTooltipClick = {},
-            onViewRecordedLogsClick = {},
-            onVersionClick = {},
         )
     }
 }

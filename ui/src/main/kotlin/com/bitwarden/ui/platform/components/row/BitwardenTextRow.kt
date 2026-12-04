@@ -66,6 +66,7 @@ fun BitwardenTextRow(
     isExternalLink: Boolean = false,
     withDivider: Boolean = false,
     helpData: BitwardenHelpButtonData? = null,
+    leadingIconRes: Int? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
     Box(
@@ -86,6 +87,7 @@ fun BitwardenTextRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            LeadingRowIcon(iconRes = leadingIconRes)
             Column(
                 modifier = Modifier
                     .padding(end = 16.dp)

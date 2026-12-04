@@ -10,59 +10,59 @@ val darkBitwardenColorScheme: BitwardenColorScheme = BitwardenColorScheme(
     isDarkTheme = true,
     isDynamicTheme = false,
     text = BitwardenColorScheme.TextColors(
-        primary = PrimitiveColors.gray200,
-        secondary = PrimitiveColors.gray500,
-        interaction = PrimitiveColors.blue400,
+        primary = ApplePalette.darkLabel,
+        secondary = ApplePalette.darkSecondaryLabel,
+        interaction = ApplePalette.accent,
         reversed = PrimitiveColors.gray1200,
         codePink = PrimitiveColors.pink200,
-        codeBlue = PrimitiveColors.blue400,
+        codeBlue = ApplePalette.blue,
     ),
     background = BitwardenColorScheme.BackgroundColors(
-        primary = PrimitiveColors.gray1200,
-        secondary = PrimitiveColors.gray1100,
-        tertiary = PrimitiveColors.gray1000,
+        primary = ApplePalette.darkGroupedBackground,
+        secondary = ApplePalette.darkCard,
+        tertiary = ApplePalette.darkFill,
         alert = PrimitiveColors.gray300,
         scrim = PrimitiveColors.gray1400.copy(alpha = 0.4f),
         pressed = PrimitiveColors.gray500,
     ),
     stroke = BitwardenColorScheme.StrokeColors(
-        divider = PrimitiveColors.gray900,
-        border = PrimitiveColors.blue400,
-        segmentedNav = PrimitiveColors.gray900,
+        divider = ApplePalette.darkSeparator,
+        border = ApplePalette.accent,
+        segmentedNav = ApplePalette.darkSeparator,
     ),
     icon = BitwardenColorScheme.IconColors(
-        primary = PrimitiveColors.gray500,
-        secondary = PrimitiveColors.blue400,
+        primary = ApplePalette.darkLabel,
+        secondary = ApplePalette.accent,
         reversed = PrimitiveColors.gray1100,
-        badgeBackground = PrimitiveColors.pink200,
-        badgeForeground = PrimitiveColors.gray1100,
+        badgeBackground = ApplePalette.red,
+        badgeForeground = ApplePalette.white,
     ),
     filledButton = BitwardenColorScheme.FilledButtonColors(
-        background = PrimitiveColors.blue400,
-        backgroundDisabled = PrimitiveColors.gray1000,
-        backgroundReversed = PrimitiveColors.gray1100,
-        foreground = PrimitiveColors.gray1100,
-        foregroundDisabled = PrimitiveColors.gray900,
-        foregroundReversed = PrimitiveColors.blue400,
+        background = ApplePalette.accent,
+        backgroundDisabled = ApplePalette.darkFill,
+        backgroundReversed = ApplePalette.darkCard,
+        foreground = ApplePalette.white,
+        foregroundDisabled = ApplePalette.darkDisabled,
+        foregroundReversed = ApplePalette.accent,
     ),
     outlineButton = BitwardenColorScheme.OutlineButtonColors(
-        border = PrimitiveColors.blue400,
-        borderDisabled = PrimitiveColors.gray900,
+        border = ApplePalette.accent,
+        borderDisabled = ApplePalette.darkDisabled,
         borderReversed = PrimitiveColors.gray1100,
-        foreground = PrimitiveColors.blue400,
-        foregroundDisabled = PrimitiveColors.gray900,
+        foreground = ApplePalette.accent,
+        foregroundDisabled = ApplePalette.darkDisabled,
         foregroundReversed = PrimitiveColors.gray1100,
     ),
     toggleButton = BitwardenColorScheme.ToggleButtonColors(
-        backgroundOn = PrimitiveColors.blue400,
-        backgroundOff = PrimitiveColors.gray900,
-        switch = PrimitiveColors.gray100,
+        backgroundOn = ApplePalette.darkGreen,
+        backgroundOff = ApplePalette.darkSwitchOff,
+        switch = ApplePalette.white,
     ),
     sliderButton = BitwardenColorScheme.SliderButtonColors(
-        knobBackground = PrimitiveColors.blue400,
-        knobLabel = PrimitiveColors.gray1100,
-        filled = PrimitiveColors.blue400,
-        unfilled = PrimitiveColors.gray900,
+        knobBackground = ApplePalette.accent,
+        knobLabel = ApplePalette.white,
+        filled = ApplePalette.accent,
+        unfilled = ApplePalette.darkFill,
     ),
     status = BitwardenColorScheme.StatusColors(
         strong = PrimitiveColors.green200,
@@ -94,12 +94,12 @@ val darkBitwardenColorScheme: BitwardenColorScheme = BitwardenColorScheme(
         ),
     ),
     illustration = BitwardenColorScheme.IllustrationColors(
-        stroke = PrimitiveColors.gray1100,
-        fillPrimary = PrimitiveColors.blue200,
-        fillSecondary = PrimitiveColors.blue300,
-        fillTertiary = PrimitiveColors.blue100,
-        fillAccent = PrimitiveColors.teal400,
-        logo = PrimitiveColors.gray100,
+        stroke = ApplePalette.darkLabel,
+        fillPrimary = ApplePalette.darkCard,
+        fillSecondary = ApplePalette.accent,
+        fillTertiary = ApplePalette.darkFill,
+        fillAccent = ApplePalette.accent,
+        logo = ApplePalette.accent,
     ),
 )
 
@@ -110,59 +110,59 @@ val lightBitwardenColorScheme: BitwardenColorScheme = BitwardenColorScheme(
     isDarkTheme = false,
     isDynamicTheme = false,
     text = BitwardenColorScheme.TextColors(
-        primary = PrimitiveColors.gray1300,
-        secondary = PrimitiveColors.gray700,
-        interaction = PrimitiveColors.blue500,
+        primary = ApplePalette.lightLabel,
+        secondary = ApplePalette.lightSecondaryLabel,
+        interaction = ApplePalette.accent,
         reversed = PrimitiveColors.gray100,
         codePink = PrimitiveColors.pink100,
-        codeBlue = PrimitiveColors.blue500,
+        codeBlue = ApplePalette.blue,
     ),
     background = BitwardenColorScheme.BackgroundColors(
-        primary = PrimitiveColors.gray200,
-        secondary = PrimitiveColors.gray100,
-        tertiary = PrimitiveColors.blue100,
+        primary = ApplePalette.lightGroupedBackground,
+        secondary = ApplePalette.lightCard,
+        tertiary = ApplePalette.lightFill,
         alert = PrimitiveColors.blue700,
         scrim = PrimitiveColors.gray1400.copy(alpha = 0.4f),
         pressed = PrimitiveColors.gray1000,
     ),
     stroke = BitwardenColorScheme.StrokeColors(
-        divider = PrimitiveColors.gray400,
-        border = PrimitiveColors.blue500,
-        segmentedNav = PrimitiveColors.blue100,
+        divider = ApplePalette.lightSeparator,
+        border = ApplePalette.accent,
+        segmentedNav = ApplePalette.lightSeparator,
     ),
     icon = BitwardenColorScheme.IconColors(
-        primary = PrimitiveColors.gray700,
-        secondary = PrimitiveColors.blue500,
+        primary = ApplePalette.lightLabel,
+        secondary = ApplePalette.accent,
         reversed = PrimitiveColors.gray100,
-        badgeBackground = PrimitiveColors.pink100,
-        badgeForeground = PrimitiveColors.gray100,
+        badgeBackground = ApplePalette.red,
+        badgeForeground = ApplePalette.white,
     ),
     filledButton = BitwardenColorScheme.FilledButtonColors(
-        background = PrimitiveColors.blue500,
-        backgroundDisabled = PrimitiveColors.gray400,
-        backgroundReversed = PrimitiveColors.gray100,
-        foreground = PrimitiveColors.gray100,
-        foregroundDisabled = PrimitiveColors.gray500,
-        foregroundReversed = PrimitiveColors.blue500,
+        background = ApplePalette.accent,
+        backgroundDisabled = ApplePalette.lightFill,
+        backgroundReversed = ApplePalette.lightCard,
+        foreground = ApplePalette.white,
+        foregroundDisabled = ApplePalette.lightDisabled,
+        foregroundReversed = ApplePalette.accent,
     ),
     outlineButton = BitwardenColorScheme.OutlineButtonColors(
-        border = PrimitiveColors.blue500,
-        borderDisabled = PrimitiveColors.gray500,
+        border = ApplePalette.accent,
+        borderDisabled = ApplePalette.lightDisabled,
         borderReversed = PrimitiveColors.gray100,
-        foreground = PrimitiveColors.blue500,
-        foregroundDisabled = PrimitiveColors.gray500,
+        foreground = ApplePalette.accent,
+        foregroundDisabled = ApplePalette.lightDisabled,
         foregroundReversed = PrimitiveColors.gray100,
     ),
     toggleButton = BitwardenColorScheme.ToggleButtonColors(
-        backgroundOn = PrimitiveColors.blue500,
-        backgroundOff = PrimitiveColors.gray600,
-        switch = PrimitiveColors.gray100,
+        backgroundOn = ApplePalette.lightGreen,
+        backgroundOff = ApplePalette.lightSwitchOff,
+        switch = ApplePalette.white,
     ),
     sliderButton = BitwardenColorScheme.SliderButtonColors(
-        knobBackground = PrimitiveColors.blue500,
-        knobLabel = PrimitiveColors.gray100,
-        filled = PrimitiveColors.blue500,
-        unfilled = PrimitiveColors.gray300,
+        knobBackground = ApplePalette.accent,
+        knobLabel = ApplePalette.white,
+        filled = ApplePalette.accent,
+        unfilled = ApplePalette.lightFill,
     ),
     status = BitwardenColorScheme.StatusColors(
         strong = PrimitiveColors.green300,
@@ -195,12 +195,12 @@ val lightBitwardenColorScheme: BitwardenColorScheme = BitwardenColorScheme(
         ),
     ),
     illustration = BitwardenColorScheme.IllustrationColors(
-        stroke = PrimitiveColors.blue600,
-        fillPrimary = PrimitiveColors.blue050,
-        fillSecondary = PrimitiveColors.blue200,
-        fillTertiary = PrimitiveColors.gray100,
-        fillAccent = PrimitiveColors.teal400,
-        logo = PrimitiveColors.blue500,
+        stroke = ApplePalette.lightLabel,
+        fillPrimary = ApplePalette.lightCard,
+        fillSecondary = ApplePalette.accent,
+        fillTertiary = ApplePalette.lightFill,
+        fillAccent = ApplePalette.accent,
+        logo = ApplePalette.accent,
     ),
 )
 
@@ -313,6 +313,37 @@ internal fun BitwardenColorScheme.toMaterialColorScheme(
     primary = this.stroke.border,
     onSurfaceVariant = this.text.secondary,
 )
+
+/**
+ * The colors of the iPhone app (the iOS system colors and its orange accent), so that both apps
+ * look the same.
+ */
+private data object ApplePalette {
+    val accent: Color = Color(color = 0xFFE87D17)
+    val blue: Color = Color(color = 0xFF0A84FF)
+    val red: Color = Color(color = 0xFFFF3B30)
+    val white: Color = Color(color = 0xFFFFFFFF)
+
+    val lightLabel: Color = Color(color = 0xFF000000)
+    val lightSecondaryLabel: Color = Color(color = 0xFF6C6C70)
+    val lightGroupedBackground: Color = Color(color = 0xFFF2F2F7)
+    val lightCard: Color = Color(color = 0xFFFFFFFF)
+    val lightFill: Color = Color(color = 0xFFE5E5EA)
+    val lightSeparator: Color = Color(color = 0xFFD8D8DC)
+    val lightDisabled: Color = Color(color = 0xFFAEAEB2)
+    val lightGreen: Color = Color(color = 0xFF34C759)
+    val lightSwitchOff: Color = Color(color = 0xFFC7C7CC)
+
+    val darkLabel: Color = Color(color = 0xFFFFFFFF)
+    val darkSecondaryLabel: Color = Color(color = 0xFF98989F)
+    val darkGroupedBackground: Color = Color(color = 0xFF000000)
+    val darkCard: Color = Color(color = 0xFF1C1C1E)
+    val darkFill: Color = Color(color = 0xFF2C2C2E)
+    val darkSeparator: Color = Color(color = 0xFF38383A)
+    val darkDisabled: Color = Color(color = 0xFF636366)
+    val darkGreen: Color = Color(color = 0xFF30D158)
+    val darkSwitchOff: Color = Color(color = 0xFF39393D)
+}
 
 /**
  * The raw colors that support the [BitwardenColorScheme].

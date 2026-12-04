@@ -10,11 +10,11 @@ import com.bitwarden.ui.platform.theme.BitwardenTheme
  */
 @Composable
 fun bitwardenSegmentedButtonColors(): SegmentedButtonColors = SegmentedButtonColors(
-    activeContainerColor = BitwardenTheme.colorScheme.filledButton.backgroundReversed,
-    activeContentColor = BitwardenTheme.colorScheme.filledButton.foregroundReversed,
+    activeContainerColor = BitwardenTheme.colorScheme.background.secondary,
+    activeContentColor = BitwardenTheme.colorScheme.text.primary,
     activeBorderColor = Color.Transparent,
-    inactiveContainerColor = BitwardenTheme.colorScheme.background.primary,
-    inactiveContentColor = BitwardenTheme.colorScheme.text.secondary,
+    inactiveContainerColor = BitwardenTheme.colorScheme.background.tertiary,
+    inactiveContentColor = BitwardenTheme.colorScheme.text.primary,
     inactiveBorderColor = Color.Transparent,
     disabledActiveContainerColor = BitwardenTheme.colorScheme.background.primary,
     disabledActiveContentColor = BitwardenTheme.colorScheme.filledButton.foregroundDisabled,

@@ -40,6 +40,7 @@ import com.bitwarden.ui.platform.components.button.model.BitwardenHelpButtonData
 import com.bitwarden.ui.platform.components.divider.BitwardenHorizontalDivider
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.components.row.BitwardenRowOfActions
+import com.bitwarden.ui.platform.components.row.LeadingRowIcon
 import com.bitwarden.ui.platform.components.support.BitwardenSupportingContent
 import com.bitwarden.ui.platform.components.toggle.color.bitwardenSwitchColors
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
@@ -77,6 +78,7 @@ fun BitwardenSwitch(
     helpData: BitwardenHelpButtonData? = null,
     readOnly: Boolean = false,
     enabled: Boolean = true,
+    leadingIconRes: Int? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     BitwardenSwitch(
@@ -90,6 +92,7 @@ fun BitwardenSwitch(
         readOnly = readOnly,
         enabled = enabled,
         cardStyle = cardStyle,
+        leadingIconRes = leadingIconRes,
         actions = actions,
         supportingContent = supportingText?.let {
             {
@@ -139,6 +142,7 @@ fun BitwardenSwitch(
     helpData: BitwardenHelpButtonData? = null,
     readOnly: Boolean = false,
     enabled: Boolean = true,
+    leadingIconRes: Int? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     BitwardenSwitch(
@@ -152,6 +156,7 @@ fun BitwardenSwitch(
         readOnly = readOnly,
         enabled = enabled,
         cardStyle = cardStyle,
+        leadingIconRes = leadingIconRes,
         actions = actions,
         supportingContent = supportingText?.let {
             {
@@ -198,6 +203,7 @@ fun BitwardenSwitch(
     contentDescription: String? = null,
     readOnly: Boolean = false,
     enabled: Boolean = true,
+    leadingIconRes: Int? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     supportingContent: (@Composable ColumnScope.() -> Unit)?,
 ) {
@@ -211,6 +217,7 @@ fun BitwardenSwitch(
         readOnly = readOnly,
         enabled = enabled,
         cardStyle = cardStyle,
+        leadingIconRes = leadingIconRes,
         actions = actions,
         supportingContent = supportingContent,
     )
@@ -248,6 +255,7 @@ fun BitwardenSwitch(
     helpData: BitwardenHelpButtonData? = null,
     readOnly: Boolean = false,
     enabled: Boolean = true,
+    leadingIconRes: Int? = null,
     supportingContentPadding: PaddingValues = PaddingValues(vertical = 12.dp, horizontal = 16.dp),
     actions: (@Composable RowScope.() -> Unit)? = null,
     supportingContent: @Composable (ColumnScope.() -> Unit)?,
@@ -274,6 +282,7 @@ fun BitwardenSwitch(
             modifier = Modifier.defaultMinSize(minHeight = 48.dp),
         ) {
             Spacer(modifier = Modifier.width(width = 16.dp))
+            LeadingRowIcon(iconRes = leadingIconRes)
             Row(
                 modifier = Modifier.weight(weight = 1f),
                 verticalAlignment = Alignment.CenterVertically,
@@ -329,6 +338,8 @@ fun BitwardenSwitch(
                 enabled = enabled,
                 checked = isChecked,
                 onCheckedChange = null,
+                // An (empty) thumb content keeps the knob the same size when off, as on iPhone.
+                thumbContent = {},
                 colors = bitwardenSwitchColors(),
             )
             actions?.let { BitwardenRowOfActions(actions = it) }

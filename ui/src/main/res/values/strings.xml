@@ -388,6 +388,7 @@ Scanning will happen automatically.</string>
     <string name="ten_seconds">10 seconds</string>
     <string name="thirty_seconds">30 seconds</string>
     <string name="twenty_seconds">20 seconds</string>
+    <string name="ninety_seconds">90 seconds</string>
     <string name="two_minutes">2 minutes</string>
     <string name="clear_clipboard">Clear clipboard</string>
     <string name="clear_clipboard_description">Automatically clear copied values from your clipboard.</string>
@@ -1527,4 +1528,16 @@ Do you want to switch to this account?</string>
     <string name="that_is_not_a_valid_ssh_private_key">That isn’t a valid SSH private key.</string>
     <string name="that_type_of_ssh_key_is_not_supported">That type of SSH key isn’t supported.</string>
     <string name="generate_or_import_a_key_before_saving">Generate or import a key before saving.</string>
+    <string name="manual">Manual</string>
+    <string name="support_page">Support</string>
+    <string name="privacy_and_license">Privacy and license</string>
+    <string name="privacy_heading">Privacy</string>
+    <string name="privacy_no_account">No account and no server: the vault is created and stays on this device.</string>
+    <string name="privacy_zero_knowledge">Zero knowledge: everything is encrypted with a key only your master password unlocks. A lost master password cannot be recovered.</string>
+    <string name="privacy_network">No analytics or crash reporting. The network is used only for the optional breached password check, and to verify apps that ask for a passkey.</string>
+    <string name="privacy_backups">Backups go only where you save them.</string>
+    <string name="no_responsibility_heading">No responsibility</string>
+    <string name="no_responsibility_text">SecretDoor is provided \"as is\", without warranty. The authors are not liable for any loss, or exposure or unauthorized access, of your personal data that results from using the app. Keep your own backups and protect your device, master password and exported files.</string>
+    <string name="license_heading">License</string>
+    <string name="license_text">SecretDoor is free software under the GNU General Public License v3. It is based on Bitwarden for Android and is not affiliated with or endorsed by Bitwarden Inc.</string>
 </resources>

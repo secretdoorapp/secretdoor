@@ -106,14 +106,8 @@ class AboutScreenTest : BitwardenComposeTest() {
 
     @Suppress("MaxLineLength")
     @Test
-    fun `on bitwarden help center click should display confirmation dialog and confirm click should emit HelpCenterClick`() {
-        composeTestRule.onNode(isDialog()).assertDoesNotExist()
-        composeTestRule.onNodeWithText("SecretDoor help center").performClick()
-        composeTestRule.onNode(isDialog()).assertExists()
-        composeTestRule
-            .onAllNodesWithText("Continue")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .performClick()
+    fun `on manual click should emit HelpCenterClick`() {
+        composeTestRule.onNodeWithText("Manual").performScrollTo().performClick()
         composeTestRule.onNode(isDialog()).assertDoesNotExist()
         verify {
             viewModel.trySendAction(AboutAction.HelpCenterClick)
@@ -122,14 +116,8 @@ class AboutScreenTest : BitwardenComposeTest() {
 
     @Suppress("MaxLineLength")
     @Test
-    fun `on privacy policy click should display confirmation dialog and confirm click should emit PrivacyPolicyClick`() {
-        composeTestRule.onNode(isDialog()).assertDoesNotExist()
-        composeTestRule.onNodeWithText("Privacy Policy").performClick()
-        composeTestRule.onNode(isDialog()).assertExists()
-        composeTestRule
-            .onAllNodesWithText("Continue")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .performClick()
+    fun `on privacy policy click should emit PrivacyPolicyClick`() {
+        composeTestRule.onNodeWithText("Privacy Policy").performScrollTo().performClick()
         composeTestRule.onNode(isDialog()).assertDoesNotExist()
         verify {
             viewModel.trySendAction(AboutAction.PrivacyPolicyClick)
@@ -202,19 +190,20 @@ class AboutScreenTest : BitwardenComposeTest() {
 
         composeTestRule
             .onNodeWithText("Submit crash logs")
+            .performScrollTo()
             .assertIsDisplayed()
 
         mutableStateFlow.update { it.copy(shouldShowCrashLogsButton = false) }
 
         composeTestRule
             .onNodeWithText("Submit crash logs")
-            .assertIsNotDisplayed()
+            .assertDoesNotExist()
     }
 
     @Test
     fun `on submit crash logs toggle should send SubmitCrashLogsClick`() {
         val enabled = true
-        composeTestRule.onNodeWithText("Submit crash logs").performClick()
+        composeTestRule.onNodeWithText("Submit crash logs").performScrollTo().performClick()
         verify {
             viewModel.trySendAction(AboutAction.SubmitCrashLogsClick(enabled))
         }

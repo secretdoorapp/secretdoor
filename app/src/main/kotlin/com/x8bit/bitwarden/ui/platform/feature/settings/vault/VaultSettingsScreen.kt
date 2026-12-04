@@ -129,6 +129,7 @@ fun VaultSettingsScreen(
             }
             BitwardenTextRow(
                 text = stringResource(BitwardenString.manage_vaults),
+                leadingIconRes = BitwardenDrawable.ic_vault,
                 onClick = { viewModel.trySendAction(VaultSettingsAction.ManageVaultsClick) },
                 withDivider = false,
                 cardStyle = CardStyle.Top(),
@@ -142,6 +143,7 @@ fun VaultSettingsScreen(
                 text = stringResource(
                     id = vfo1Foundation(BitwardenString.my_folders, BitwardenString.folders),
                 ),
+                leadingIconRes = BitwardenDrawable.ic_folder,
                 onClick = { viewModel.trySendAction(VaultSettingsAction.FoldersButtonClick) },
                 withDivider = false,
                 cardStyle = CardStyle.Middle(),
@@ -153,6 +155,7 @@ fun VaultSettingsScreen(
 
             BitwardenTextRow(
                 text = stringResource(BitwardenString.backup),
+                leadingIconRes = BitwardenDrawable.ic_download,
                 onClick = { viewModel.trySendAction(VaultSettingsAction.BackupClick) },
                 withDivider = false,
                 cardStyle = CardStyle.Middle(),
@@ -164,6 +167,7 @@ fun VaultSettingsScreen(
 
             BitwardenTextRow(
                 text = stringResource(BitwardenString.export_vault),
+                leadingIconRes = BitwardenDrawable.ic_external_link,
                 onClick = { viewModel.trySendAction(VaultSettingsAction.ExportVaultClick) },
                 withDivider = false,
                 cardStyle = CardStyle.Middle(),
@@ -175,6 +179,7 @@ fun VaultSettingsScreen(
 
             BitwardenTextRow(
                 text = stringResource(BitwardenString.import_items),
+                leadingIconRes = BitwardenDrawable.ic_file,
                 onClick = { viewModel.trySendAction(VaultSettingsAction.ImportItemsClick) },
                 withDivider = false,
                 cardStyle = CardStyle.Bottom,

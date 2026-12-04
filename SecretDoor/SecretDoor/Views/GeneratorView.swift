@@ -2,11 +2,18 @@ import SwiftUI
 
 /// Generator options, remembered between uses.
 struct GeneratorSettings: Codable, Equatable {
-    enum Mode: String, Codable, CaseIterable { case password, passphrase }
+    enum Mode: String, Codable, CaseIterable { case password, passphrase, username }
 
     var mode = Mode.password
     var password = PasswordOptions()
     var passphrase = PassphraseOptions()
+    /// Optional so that settings saved by earlier versions still load.
+    var username: UsernameOptions?
+
+    var usernameOptions: UsernameOptions {
+        get { username ?? UsernameOptions() }
+        set { username = newValue }
+    }
 
     static func load() -> GeneratorSettings {
         UserDefaults.standard.data(forKey: "generatorSettings")
@@ -23,24 +30,29 @@ struct GeneratorSettings: Codable, Equatable {
         switch mode {
         case .password: return PasswordGenerator.password(password)
         case .passphrase: return PasswordGenerator.passphrase(passphrase)
+        case .username: return UsernameGenerator.username(usernameOptions)
         }
     }
 }
 
 struct GeneratorView: View {
     @Environment(AppModel.self) private var model
+    @Environment(VaultSession.self) private var session
     @Environment(\.dismiss) private var dismiss
+    /// Shows only the username types (from the item editor's username field).
+    var usernameOnly = false
     /// When set, a "Use" button returns the generated value (from the item editor).
     var onUse: ((String) -> Void)?
 
     @State private var settings = GeneratorSettings.load()
     @State private var value = ""
     @State private var didCopy = false
+    @State private var isSliding = false
 
     var body: some View {
         Form {
             Section {
-                Text(colorized(value))
+                Text(value.isEmpty ? AttributedString("-") : colorized(value))
                     .font(.title3.monospaced())
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -48,11 +60,13 @@ struct GeneratorView: View {
                 HStack {
                     Button {
                         regenerate()
+                        record()
                     } label: {
                         Label("Regenerate", systemImage: "arrow.clockwise")
                     }
                     Spacer()
                     Button {
+                        record()
                         model.copy(value)
                         didCopy = true
                     } label: {
@@ -60,19 +74,34 @@ struct GeneratorView: View {
                     }
                 }
                 .buttonStyle(.borderless)
+                .disabled(value.isEmpty)
             }
 
-            Section {
-                Picker("Type", selection: $settings.mode) {
-                    Text("Password").tag(GeneratorSettings.Mode.password)
-                    Text("Passphrase").tag(GeneratorSettings.Mode.passphrase)
+            if !usernameOnly {
+                Section {
+                    Picker("Type", selection: $settings.mode) {
+                        Text("Password").tag(GeneratorSettings.Mode.password)
+                        Text("Passphrase").tag(GeneratorSettings.Mode.passphrase)
+                        Text("Username").tag(GeneratorSettings.Mode.username)
+                    }
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
             }
 
             switch settings.mode {
             case .password: passwordOptions
             case .passphrase: passphraseOptions
+            case .username: usernameOptions
+            }
+
+            if onUse == nil {
+                Section {
+                    NavigationLink {
+                        GeneratorHistoryView()
+                    } label: {
+                        Label("Password history", systemImage: "clock.arrow.circlepath")
+                    }
+                }
             }
         }
         .navigationTitle("Generator")
@@ -82,14 +111,25 @@ struct GeneratorView: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Use") { onUse(value) }
+                    Button("Use") {
+                        record()
+                        onUse(value)
+                    }
+                    .disabled(value.isEmpty)
                 }
             }
         }
-        .onAppear { if value.isEmpty { regenerate() } }
+        .onAppear {
+            if usernameOnly { settings.mode = .username }
+            if value.isEmpty { regenerate() }
+        }
         .onChange(of: settings) { _, new in
-            new.save()
+            var saved = new
+            // Choosing a username for an item must not change the generator tab's type.
+            if usernameOnly { saved.mode = GeneratorSettings.load().mode }
+            saved.save()
             regenerate()
+            if !isSliding { record() }
         }
         .sensoryFeedback(.success, trigger: didCopy) { _, new in new }
     }
@@ -101,7 +141,11 @@ struct GeneratorView: View {
                 Slider(
                     value: Binding(get: { Double(settings.password.length) }, set: { settings.password.length = Int($0) }),
                     in: 5...128,
-                    step: 1
+                    step: 1,
+                    onEditingChanged: { editing in
+                        isSliding = editing
+                        if !editing { record() }
+                    }
                 )
             }
             Toggle("A–Z", isOn: $settings.password.uppercase)
@@ -134,6 +178,35 @@ struct GeneratorView: View {
         }
     }
 
+    private var usernameOptions: some View {
+        Section("Options") {
+            Picker("Username type", selection: $settings.usernameOptions.type) {
+                ForEach(UsernameType.allCases) { Text($0.title).tag($0) }
+            }
+            switch settings.usernameOptions.type {
+            case .plusAddressedEmail:
+                TextField("Email (required)", text: $settings.usernameOptions.email)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            case .catchAllEmail:
+                TextField("Domain name (required)", text: $settings.usernameOptions.domain)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            case .randomWord:
+                Toggle("Capitalize", isOn: $settings.usernameOptions.capitalize)
+                Toggle("Include number", isOn: $settings.usernameOptions.includeNumber)
+            }
+        }
+    }
+
+    /// Passwords and passphrases go into the password history; usernames do not.
+    private func record() {
+        guard settings.mode != .username, !value.isEmpty else { return }
+        session.recordGenerated(value)
+    }
+
     private func regenerate() {
         value = settings.generate()
         didCopy = false
@@ -152,5 +225,57 @@ struct GeneratorView: View {
             result += part
         }
         return result
+    }
+}
+
+struct GeneratorHistoryView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(VaultSession.self) private var session
+    @State private var entries: [GeneratedPassword] = []
+    @State private var confirmsClear = false
+    @State private var error: String?
+
+    var body: some View {
+        List {
+            ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text(entry.password).font(.body.monospaced()).textSelection(.enabled)
+                        Text(entry.date.formatted(date: .abbreviated, time: .shortened))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button {
+                        model.copy(entry.password)
+                    } label: {
+                        Label("Copy", systemImage: "doc.on.doc").labelStyle(.iconOnly)
+                    }
+                    .buttonStyle(.borderless)
+                }
+            }
+        }
+        .overlay {
+            if entries.isEmpty {
+                ContentUnavailableView("No passwords to list", systemImage: "clock.arrow.circlepath")
+            }
+        }
+        .navigationTitle("Password history")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            Button("Clear") { confirmsClear = true }.disabled(entries.isEmpty)
+        }
+        .confirmationDialog("Clear password history?", isPresented: $confirmsClear, titleVisibility: .visible) {
+            Button("Clear", role: .destructive) {
+                do {
+                    try session.clearGeneratorHistory()
+                    entries = []
+                } catch {
+                    self.error = error.displayMessage
+                }
+            }
+        }
+        .onAppear { entries = session.generatorHistory }
+        .errorAlert($error)
     }
 }

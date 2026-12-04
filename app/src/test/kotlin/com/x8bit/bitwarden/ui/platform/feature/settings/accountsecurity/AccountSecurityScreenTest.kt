@@ -45,7 +45,6 @@ import javax.crypto.Cipher
 class AccountSecurityScreenTest : BitwardenComposeTest() {
 
     private var onNavigateBackCalled = false
-    private var onNavigateToDeleteAccountCalled = false
     private var onNavigateToChangeMasterPasswordCalled = false
     private var onNavigateToUnlockSetupScreenCalled = false
 
@@ -85,7 +84,6 @@ class AccountSecurityScreenTest : BitwardenComposeTest() {
         ) {
             AccountSecurityScreen(
                 onNavigateBack = { onNavigateBackCalled = true },
-                onNavigateToDeleteAccount = { onNavigateToDeleteAccountCalled = true },
                 onNavigateToChangeMasterPassword = { onNavigateToChangeMasterPasswordCalled = true },
                 onNavigateToSetupUnlockScreen = { onNavigateToUnlockSetupScreenCalled = true },
                 viewModel = viewModel,
@@ -498,12 +496,12 @@ class AccountSecurityScreenTest : BitwardenComposeTest() {
     @Test
     fun `session timeout should be updated on or off according to state`() {
         composeTestRule
-            .onNodeWithContentDescription(label = "30 minutes. Session timeout")
+            .onNodeWithText("30 minutes")
             .performScrollTo()
             .assertIsDisplayed()
         mutableStateFlow.update { it.copy(vaultTimeout = VaultTimeout.FourHours) }
         composeTestRule
-            .onNodeWithContentDescription(label = "4 hours. Session timeout")
+            .onNodeWithText("4 hours")
             .performScrollTo()
             .assertIsDisplayed()
     }
@@ -513,7 +511,7 @@ class AccountSecurityScreenTest : BitwardenComposeTest() {
         composeTestRule.assertNoDialogExists()
 
         composeTestRule
-            .onNodeWithContentDescription(label = "30 minutes. Session timeout")
+            .onNodeWithText("30 minutes")
             .performScrollTo()
             .performClick()
 
@@ -544,6 +542,7 @@ class AccountSecurityScreenTest : BitwardenComposeTest() {
         composeTestRule
             .onAllNodesWithText("4 hours")
             .filterToOne(hasAnyAncestor(isDialog()))
+            .performScrollTo()
             .assertIsDisplayed()
         composeTestRule
             .onAllNodesWithText("On app restart")
@@ -553,13 +552,11 @@ class AccountSecurityScreenTest : BitwardenComposeTest() {
         composeTestRule
             .onAllNodesWithText("Never")
             .filterToOne(hasAnyAncestor(isDialog()))
-            .performScrollTo()
-            .assertIsDisplayed()
+            .assertDoesNotExist()
         composeTestRule
             .onAllNodesWithText("Custom")
             .filterToOne(hasAnyAncestor(isDialog()))
-            .performScrollTo()
-            .assertIsDisplayed()
+            .assertDoesNotExist()
         composeTestRule
             .onAllNodesWithText("Cancel")
             .filterToOne(hasAnyAncestor(isDialog()))
@@ -571,7 +568,7 @@ class AccountSecurityScreenTest : BitwardenComposeTest() {
         composeTestRule.assertNoDialogExists()
 
         composeTestRule
-            .onNodeWithContentDescription(label = "30 minutes. Session timeout")
+            .onNodeWithText("30 minutes")
             .performScrollTo()
             .performClick()
 
@@ -589,7 +586,7 @@ class AccountSecurityScreenTest : BitwardenComposeTest() {
         composeTestRule.assertNoDialogExists()
 
         composeTestRule
-            .onNodeWithContentDescription(label = "30 minutes. Session timeout")
+            .onNodeWithText("30 minutes")
             .performScrollTo()
             .performClick()
 
@@ -604,306 +601,6 @@ class AccountSecurityScreenTest : BitwardenComposeTest() {
             )
         }
         composeTestRule.assertNoDialogExists()
-    }
-
-    @Suppress("MaxLineLength")
-    @Test
-    fun `on session timeout selection Never timeout type click should show a confirmation dialog`() {
-        composeTestRule.assertNoDialogExists()
-
-        composeTestRule
-            .onNodeWithContentDescription(label = "30 minutes. Session timeout")
-            .performScrollTo()
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText("Never")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .performScrollTo()
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText("Warning")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText(
-                "Setting your lock options to “Never” keeps your vault available to anyone with " +
-                    "access to your device. If you use this option, you should ensure that you " +
-                    "keep your device properly protected.",
-            )
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText(text = "Okay")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText("Cancel")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-    }
-
-    @Test
-    fun `on session timeout Never confirmation dialog Cancel click should close the dialog`() {
-        composeTestRule.assertNoDialogExists()
-
-        composeTestRule
-            .onNodeWithContentDescription(label = "30 minutes. Session timeout")
-            .performScrollTo()
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText("Never")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .performScrollTo()
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText("Warning")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText("Cancel")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .performClick()
-
-        verify(exactly = 0) { viewModel.trySendAction(any()) }
-        composeTestRule.assertNoDialogExists()
-    }
-
-    @Suppress("MaxLineLength")
-    @Test
-    fun `on session timeout Never confirmation dialog Ok click should close the dialog and emit VaultTimeoutTypeSelect`() {
-        composeTestRule.assertNoDialogExists()
-
-        composeTestRule
-            .onNodeWithContentDescription(label = "30 minutes. Session timeout")
-            .performScrollTo()
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText("Never")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .performScrollTo()
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText("Warning")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText(text = "Okay")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .performClick()
-
-        verify {
-            viewModel.trySendAction(
-                AccountSecurityAction.VaultTimeoutTypeSelect(VaultTimeout.Type.NEVER),
-            )
-        }
-        composeTestRule.assertNoDialogExists()
-    }
-
-    @Test
-    fun `custom session timeout should update according to state`() {
-        composeTestRule
-            .onNodeWithText("Custom")
-            .assertDoesNotExist()
-
-        mutableStateFlow.update {
-            it.copy(vaultTimeout = VaultTimeout.Custom(vaultTimeoutInMinutes = 0))
-        }
-
-        composeTestRule
-            // Check for exact text to differentiate from the Custom label on the Vault Timeout
-            // item above.
-            .onNode(hasTextExactly("Custom timeout", "0 minutes"))
-            .performScrollTo()
-            .assertIsDisplayed()
-
-        mutableStateFlow.update {
-            it.copy(vaultTimeout = VaultTimeout.Custom(vaultTimeoutInMinutes = 123))
-        }
-
-        composeTestRule
-            .onNode(hasTextExactly("Custom timeout", "2 hours, 3 minutes"))
-            .assertIsDisplayed()
-
-        mutableStateFlow.update {
-            it.copy(vaultTimeout = VaultTimeout.Custom(vaultTimeoutInMinutes = 1234))
-        }
-
-        composeTestRule
-            .onNode(hasTextExactly("Custom timeout", "20 hours, 34 minutes"))
-            .assertIsDisplayed()
-    }
-
-    @Test
-    fun `custom session timeout click should show a time-picker dialog`() {
-        composeTestRule.assertNoDialogExists()
-
-        mutableStateFlow.update {
-            it.copy(vaultTimeout = VaultTimeout.Custom(vaultTimeoutInMinutes = 123))
-        }
-        composeTestRule
-            .onNode(hasTextExactly("Custom timeout", "2 hours, 3 minutes"))
-            .performScrollTo()
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText(text = "Select time")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText("Cancel")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText(text = "Okay")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-    }
-
-    @Test
-    fun `custom session timeout dialog Cancel click should dismiss the dialog`() {
-        composeTestRule.assertNoDialogExists()
-
-        mutableStateFlow.update {
-            it.copy(vaultTimeout = VaultTimeout.Custom(vaultTimeoutInMinutes = 123))
-        }
-        composeTestRule
-            .onNode(hasTextExactly("Custom timeout", "2 hours, 3 minutes"))
-            .performScrollTo()
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText("Cancel")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .performClick()
-
-        composeTestRule.assertNoDialogExists()
-    }
-
-    @Suppress("MaxLineLength")
-    @Test
-    fun `custom session timeout dialog Ok click should dismiss the dialog and send CustomVaultTimeoutSelect`() {
-        composeTestRule.assertNoDialogExists()
-
-        mutableStateFlow.update {
-            it.copy(vaultTimeout = VaultTimeout.Custom(vaultTimeoutInMinutes = 123))
-        }
-        composeTestRule
-            .onNode(hasTextExactly("Custom timeout", "2 hours, 3 minutes"))
-            .performScrollTo()
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText(text = "Okay")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .performClick()
-
-        verify {
-            viewModel.trySendAction(
-                AccountSecurityAction.CustomVaultTimeoutSelect(
-                    VaultTimeout.Custom(vaultTimeoutInMinutes = 123),
-                ),
-            )
-        }
-        composeTestRule.assertNoDialogExists()
-    }
-
-    @Test
-    fun `on session timeout action click should show a selection dialog`() {
-        composeTestRule.assertNoDialogExists()
-
-        composeTestRule
-            .onNodeWithContentDescription(label = "Lock. Session timeout action")
-            .performScrollTo()
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText("Session timeout action")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText("Lock")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText("Log out")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertDoesNotExist()
-        composeTestRule
-            .onAllNodesWithText("Cancel")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-    }
-
-    @Suppress("MaxLineLength")
-    @Test
-    fun `on session timeout action dialog Lock click should close the dialog and send VaultTimeoutActionSelect`() {
-        composeTestRule.assertNoDialogExists()
-
-        composeTestRule
-            .onNodeWithContentDescription(label = "Lock. Session timeout action")
-            .performScrollTo()
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText("Session timeout action")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText("Lock")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-            .performClick()
-
-        verify {
-            viewModel.trySendAction(
-                AccountSecurityAction.VaultTimeoutActionSelect(
-                    VaultTimeoutAction.LOCK,
-                ),
-            )
-        }
-        composeTestRule.assertNoDialogExists()
-    }
-
-    @Test
-    fun `on session timeout action dialog cancel click should close the dialog`() {
-        composeTestRule.assertNoDialogExists()
-
-        composeTestRule
-            .onNodeWithContentDescription(label = "Lock. Session timeout action")
-            .performScrollTo()
-            .performClick()
-
-        composeTestRule
-            .onAllNodesWithText("Session timeout action")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText("Cancel")
-            .filterToOne(hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-            .performClick()
-
-        verify(exactly = 0) { viewModel.trySendAction(any()) }
-        composeTestRule.assertNoDialogExists()
-    }
-
-    @Test
-    fun `session timeout action should be updated according to state`() {
-        composeTestRule
-            .onNodeWithContentDescription(label = "Lock. Session timeout action")
-            .performScrollTo()
-            .assertIsDisplayed()
-        mutableStateFlow.update { it.copy(vaultTimeoutAction = VaultTimeoutAction.LOGOUT) }
-        composeTestRule
-            .onNodeWithContentDescription(label = "Log out. Session timeout action")
-            .performScrollTo()
-            .assertIsDisplayed()
     }
 
     @Suppress("MaxLineLength")
@@ -929,12 +626,6 @@ class AccountSecurityScreenTest : BitwardenComposeTest() {
     }
 
     @Test
-    fun `on delete account click should send DeleteAccountClick`() {
-        composeTestRule.onNodeWithText("Delete vault").performScrollTo().performClick()
-        verify { viewModel.trySendAction(AccountSecurityAction.DeleteAccountClick) }
-    }
-
-    @Test
     fun `on back click should send BackClick`() {
         composeTestRule.onNodeWithContentDescription("Back").performClick()
         verify { viewModel.trySendAction(AccountSecurityAction.BackClick) }
@@ -944,12 +635,6 @@ class AccountSecurityScreenTest : BitwardenComposeTest() {
     fun `on NavigateBack should call onNavigateBack`() {
         mutableEventFlow.tryEmit(AccountSecurityEvent.NavigateBack)
         assertTrue(onNavigateBackCalled)
-    }
-
-    @Test
-    fun `on NavigateToDeleteAccount should call onNavigateToDeleteAccount`() {
-        mutableEventFlow.tryEmit(AccountSecurityEvent.NavigateToDeleteAccount)
-        assertTrue(onNavigateToDeleteAccountCalled)
     }
 
     @Test
@@ -1152,7 +837,6 @@ class AccountSecurityScreenTest : BitwardenComposeTest() {
         mutableEventFlow.tryEmit(AccountSecurityEvent.NavigateToSetupUnlockScreen)
         assertTrue(onNavigateToUnlockSetupScreenCalled)
     }
-
 }
 
 private val CIPHER = mockk<Cipher>()
@@ -1165,5 +849,6 @@ private val DEFAULT_STATE = AccountSecurityState(
     userId = USER_ID,
     vaultTimeout = VaultTimeout.ThirtyMinutes,
     vaultTimeoutAction = VaultTimeoutAction.LOCK,
+    isScreenCaptureAllowed = false,
     shouldShowUnlockActionCard = false,
 )

@@ -81,7 +81,7 @@ fun BitwardenSegmentedButton(
     if (options.isEmpty()) return
     Box(
         modifier = modifier
-            .background(color = BitwardenTheme.colorScheme.background.secondary)
+            .background(color = BitwardenTheme.colorScheme.background.primary)
             .padding(top = 4.dp, bottom = 8.dp, start = 16.dp, end = 16.dp)
             .windowInsetsPadding(insets = windowInsets),
     ) {
@@ -92,7 +92,7 @@ fun BitwardenSegmentedButton(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    color = BitwardenTheme.colorScheme.background.primary,
+                    color = BitwardenTheme.colorScheme.background.tertiary,
                     shape = BitwardenTheme.shapes.segmentedControl,
                 )
                 .onGloballyPositioned {

@@ -15,6 +15,7 @@ struct ItemEditView: View {
     let isNew: Bool
     @State private var error: String?
     @State private var showsGenerator = false
+    @State private var showsUsernameGenerator = false
     @State private var pendingAttachments: [PendingAttachment] = []
     @State private var isPickingAttachment = false
     @State private var removedAttachmentIds: Set<String> = []
@@ -73,6 +74,15 @@ struct ItemEditView: View {
         .confirmationDialog("Discard your changes?", isPresented: $showsDiscardConfirmation, titleVisibility: .visible) {
             Button("Discard changes", role: .destructive) { dismiss() }
         }
+        .sheet(isPresented: $showsUsernameGenerator) {
+            NavigationStack {
+                GeneratorView(usernameOnly: true) { generated in
+                    cipher.login.username = generated
+                    showsUsernameGenerator = false
+                }
+            }
+            .environment(session)
+        }
         .sheet(isPresented: $showsGenerator) {
             NavigationStack {
                 GeneratorView { generated in
@@ -80,6 +90,7 @@ struct ItemEditView: View {
                     showsGenerator = false
                 }
             }
+            .environment(session)
         }
         .fileImporter(isPresented: $isPickingAttachment, allowedContentTypes: [.item]) { result in
             do {
@@ -147,10 +158,19 @@ struct ItemEditView: View {
 
     @ViewBuilder private var loginSections: some View {
         Section("Login") {
-            TextField("Username", text: $cipher.login.username)
-                .textContentType(.username)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+            HStack {
+                TextField("Username", text: $cipher.login.username)
+                    .textContentType(.username)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button {
+                    showsUsernameGenerator = true
+                } label: {
+                    Image(systemName: "wand.and.stars")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text("Generate username"))
+            }
             HStack {
                 PasswordField("Password", text: $cipher.login.password, isNewPassword: true)
                 Button {

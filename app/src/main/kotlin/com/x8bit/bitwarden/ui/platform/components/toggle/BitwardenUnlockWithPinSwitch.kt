@@ -32,6 +32,7 @@ fun BitwardenUnlockWithPinSwitch(
     onUnlockWithPinToggleAction: (UnlockWithPinState) -> Unit,
     cardStyle: CardStyle,
     modifier: Modifier = Modifier,
+    leadingIconRes: Int? = null,
 ) {
     var shouldShowPinInputDialog by rememberSaveable { mutableStateOf(value = false) }
     var shouldShowPinConfirmationDialog by rememberSaveable { mutableStateOf(value = false) }
@@ -48,6 +49,7 @@ fun BitwardenUnlockWithPinSwitch(
             }
         },
         cardStyle = cardStyle,
+        leadingIconRes = leadingIconRes,
         modifier = modifier,
     )
 

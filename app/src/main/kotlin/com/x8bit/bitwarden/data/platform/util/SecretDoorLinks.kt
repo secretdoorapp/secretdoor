@@ -26,6 +26,9 @@ object SecretDoorLinks {
     /** The manual start page. */
     const val HELP_CENTER_URL: String = "$HELP_URL/"
 
+    /** Where to get help or report a problem. */
+    const val SUPPORT_URL: String = "$WEBSITE_URL/support/"
+
     /** The privacy policy: what the app stores, and what leaves the device. */
     const val PRIVACY_URL: String = "$WEBSITE_URL/privacy/"
 

@@ -720,7 +720,7 @@ class VaultItemScreenTest : BitwardenComposeTest() {
         DEFAULT_VIEW_STATES
             .forEach { typeState ->
                 mutableStateFlow.update { it.copy(viewState = typeState) }
-                composeTestRule.onNodeWithTextAfterScroll("CUSTOM FIELDS").assertIsDisplayed()
+                composeTestRule.onNodeWithTextAfterScroll("Custom fields").assertIsDisplayed()
                 composeTestRule.onNodeWithTextAfterScroll("text").assertIsDisplayed()
                 composeTestRule.onNodeWithTextAfterScroll("value").assertIsDisplayed()
                 composeTestRule.onNodeWithTextAfterScroll("hidden").assertIsDisplayed()
@@ -730,7 +730,7 @@ class VaultItemScreenTest : BitwardenComposeTest() {
                     updateCommonContent(currentState) { copy(customFields = persistentListOf()) }
                 }
 
-                composeTestRule.assertScrollableNodeDoesNotExist("CUSTOM FIELDS")
+                composeTestRule.assertScrollableNodeDoesNotExist("Custom fields")
                 composeTestRule.assertScrollableNodeDoesNotExist("text")
                 composeTestRule.assertScrollableNodeDoesNotExist("value")
                 composeTestRule.assertScrollableNodeDoesNotExist("hidden")
@@ -765,7 +765,7 @@ class VaultItemScreenTest : BitwardenComposeTest() {
         DEFAULT_VIEW_STATES
             .forEach { typeState ->
                 mutableStateFlow.update { it.copy(viewState = typeState) }
-                composeTestRule.onNodeWithTextAfterScroll("ATTACHMENTS").assertIsDisplayed()
+                composeTestRule.onNodeWithTextAfterScroll("Attachments").assertIsDisplayed()
                 composeTestRule.onNodeWithTextAfterScroll("test.mp4").assertIsDisplayed()
                 composeTestRule.onNodeWithTextAfterScroll("11 MB").assertIsDisplayed()
 
@@ -773,7 +773,7 @@ class VaultItemScreenTest : BitwardenComposeTest() {
                     updateCommonContent(currentState) { copy(attachments = persistentListOf()) }
                 }
 
-                composeTestRule.assertScrollableNodeDoesNotExist("ATTACHMENTS")
+                composeTestRule.assertScrollableNodeDoesNotExist("Attachments")
                 composeTestRule.assertScrollableNodeDoesNotExist("test.mp4")
                 composeTestRule.assertScrollableNodeDoesNotExist("11 MB")
             }
@@ -1435,7 +1435,7 @@ class VaultItemScreenTest : BitwardenComposeTest() {
             )
         }
         // We scroll to custom fields, which is right after notes to avoid clicking on the FAB
-        composeTestRule.onNodeWithTextAfterScroll("CUSTOM FIELDS")
+        composeTestRule.onNodeWithTextAfterScroll("Custom fields")
         composeTestRule
             .onNodeWithContentDescription("Copy note")
             .performClick()
@@ -2304,7 +2304,7 @@ class VaultItemScreenTest : BitwardenComposeTest() {
     @Test
     fun `in login state, uris should be displayed according to state`() {
         mutableStateFlow.update { it.copy(viewState = DEFAULT_LOGIN_VIEW_STATE) }
-        composeTestRule.onNodeWithTextAfterScroll("AUTOFILL OPTIONS").assertIsDisplayed()
+        composeTestRule.onNodeWithTextAfterScroll("Autofill Options").assertIsDisplayed()
         composeTestRule.onNodeWithTextAfterScroll("Website (URI)").assertIsDisplayed()
         composeTestRule.onNodeWithTextAfterScroll("www.example.com").assertIsDisplayed()
 
@@ -2312,7 +2312,7 @@ class VaultItemScreenTest : BitwardenComposeTest() {
             updateLoginType(currentState) { copy(uris = emptyList()) }
         }
 
-        composeTestRule.assertScrollableNodeDoesNotExist("AUTOFILL OPTIONS")
+        composeTestRule.assertScrollableNodeDoesNotExist("Autofill Options")
         composeTestRule.assertScrollableNodeDoesNotExist("Website (URI)")
         composeTestRule.assertScrollableNodeDoesNotExist("www.example.com")
     }

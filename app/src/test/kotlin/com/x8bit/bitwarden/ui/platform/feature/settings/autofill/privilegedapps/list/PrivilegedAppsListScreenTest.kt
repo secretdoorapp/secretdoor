@@ -204,7 +204,7 @@ class PrivilegedAppsListScreenTest : BitwardenComposeTest() {
     fun `Installed apps header is shown based on state`() {
 
         composeTestRule
-            .onNodeWithText("INSTALLED APPS", substring = true)
+            .onNodeWithText("Installed apps", substring = true)
             .assertDoesNotExist()
 
         mutableStateFlow.value = DEFAULT_STATE.copy(
@@ -214,7 +214,7 @@ class PrivilegedAppsListScreenTest : BitwardenComposeTest() {
         )
 
         composeTestRule
-            .onNodeWithText("INSTALLED APPS (1)")
+            .onNodeWithText("Installed apps (1)")
             .assertIsDisplayed()
     }
 
@@ -248,7 +248,7 @@ class PrivilegedAppsListScreenTest : BitwardenComposeTest() {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("TRUSTED BY YOU (1)")
+            .onNodeWithText("Trusted by You (1)")
             .performScrollTo()
             .assertIsDisplayed()
 
@@ -261,7 +261,7 @@ class PrivilegedAppsListScreenTest : BitwardenComposeTest() {
         )
 
         composeTestRule
-            .onNodeWithText("TRUSTED BY YOU (1)")
+            .onNodeWithText("Trusted by You (1)")
             .assertDoesNotExist()
     }
 
@@ -281,7 +281,7 @@ class PrivilegedAppsListScreenTest : BitwardenComposeTest() {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("TRUSTED BY THE COMMUNITY (1)")
+            .onNodeWithText("Trusted by the Community (1)")
             .assertIsDisplayed()
 
         mutableStateFlow.value = DEFAULT_STATE.copy(
@@ -293,7 +293,7 @@ class PrivilegedAppsListScreenTest : BitwardenComposeTest() {
         )
 
         composeTestRule
-            .onNodeWithText("TRUSTED BY THE COMMUNITY (1)")
+            .onNodeWithText("Trusted by the Community (1)")
             .assertDoesNotExist()
     }
 
@@ -313,7 +313,7 @@ class PrivilegedAppsListScreenTest : BitwardenComposeTest() {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("TRUSTED BY GOOGLE (1)")
+            .onNodeWithText("Trusted by Google (1)")
             .assertIsDisplayed()
 
         mutableStateFlow.value = DEFAULT_STATE.copy(
@@ -325,7 +325,7 @@ class PrivilegedAppsListScreenTest : BitwardenComposeTest() {
         )
 
         composeTestRule
-            .onNodeWithText("TRUSTED BY GOOGLE (1)")
+            .onNodeWithText("Trusted by Google (1)")
             .assertDoesNotExist()
     }
 

@@ -33,12 +33,12 @@ import java.security.GeneralSecurityException
 import java.time.Instant
 import javax.crypto.Cipher
 
+private const val CLEAR_CLIPBOARD_NEVER_SECONDS: Int = 0
 private val DEFAULT_IS_SCREEN_CAPTURE_ALLOWED = BuildConfig.DEBUG
 
 /**
  * The vault timeout (in minutes) given to a vault that has never had one chosen.
  */
-private const val DEFAULT_VAULT_TIMEOUT_MINUTES: Int = 10
 
 /**
  * Primary implementation of [SettingsRepository].
@@ -144,7 +144,10 @@ class SettingsRepositoryImpl(
             ?: ClearClipboardFrequency.NEVER
         set(value) {
             val userId = activeUserId ?: return
-            settingsDiskSource.storeClearClipboardFrequencySeconds(userId, value.frequencySeconds)
+            settingsDiskSource.storeClearClipboardFrequencySeconds(
+                userId = userId,
+                frequency = value.frequencySeconds ?: CLEAR_CLIPBOARD_NEVER_SECONDS,
+            )
         }
 
     override var isCrashLoggingEnabled: Boolean
@@ -367,9 +370,7 @@ class SettingsRepositoryImpl(
         if (!isVaultTimeoutActionSet(userId = userId) || hasInvalidTimeoutAction) {
             storeVaultTimeout(
                 userId = userId,
-                vaultTimeout = VaultTimeout.Custom(
-                    vaultTimeoutInMinutes = DEFAULT_VAULT_TIMEOUT_MINUTES,
-                ),
+                vaultTimeout = VaultTimeout.FiveMinutes,
             )
             storeVaultTimeoutAction(
                 userId = userId,
@@ -661,8 +662,14 @@ private fun Int?.toVaultTimeout(): VaultTimeout =
  * Converts the given Int into a [ClearClipboardFrequency] item.
  */
 private fun Int?.toClearClipboardFrequency(): ClearClipboardFrequency =
-    ClearClipboardFrequency.entries.firstOrNull { it.frequencySeconds == this }
-        ?: ClearClipboardFrequency.NEVER
+    when (this) {
+        // Nothing chosen yet.
+        null -> ClearClipboardFrequency.NINETY_SECONDS
+        else -> {
+            ClearClipboardFrequency.entries.firstOrNull { it.frequencySeconds == this }
+                ?: ClearClipboardFrequency.NEVER
+        }
+    }
 
 /**
  * Returns the given [VaultTimeoutAction] or a default value if `null`.

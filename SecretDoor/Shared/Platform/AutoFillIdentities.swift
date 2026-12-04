@@ -28,8 +28,10 @@ nonisolated enum AutoFillIdentities {
             for cipher in ciphers where cipher.type == .login && !cipher.isDeleted && cipher.archivedDate == nil {
                 guard !cipher.login.username.isEmpty || !cipher.login.password.isEmpty else { continue }
                 var seen = Set<String>()
-                for uri in cipher.login.uris where uri.match != .never {
-                    guard let host = UriMatcher.host(of: uri.uri), seen.insert(host).inserted else { continue }
+                for uri in cipher.login.uris where (uri.match ?? SharedContainer.defaultUriMatch) != .never {
+                    guard let host = UriMatcher.host(of: uri.uri),
+                          !UriMatcher.isBlocked(uri.uri, by: SharedContainer.blockedUris),
+                          seen.insert(host).inserted else { continue }
                     let service = ASCredentialServiceIdentifier(
                         identifier: uri.uri.contains("://") ? uri.uri : host,
                         type: uri.uri.contains("://") ? .URL : .domain

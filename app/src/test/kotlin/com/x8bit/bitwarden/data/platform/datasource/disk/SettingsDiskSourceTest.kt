@@ -34,6 +34,28 @@ class SettingsDiskSourceTest {
     )
 
     @Test
+    fun `old session timeouts should be moved to the listed ones on creation`() {
+        val preferences = FakeSharedPreferences()
+        fun create() = SettingsDiskSourceImpl(
+            sharedPreferences = preferences,
+            json = json,
+            flightRecorderDiskSource = mockk(),
+        )
+        val before = create()
+        val expected = mapOf("never" to (null to -1), "ten" to (10 to 5), "day" to (1440 to 240), "kept" to (15 to 15))
+        expected.forEach { (userId, minutes) ->
+            before.storeVaultTimeoutAction(userId = userId, vaultTimeoutAction = VaultTimeoutAction.LOCK)
+            before.storeVaultTimeoutInMinutes(userId = userId, vaultTimeoutInMinutes = minutes.first)
+        }
+
+        val after = create()
+
+        expected.forEach { (userId, minutes) ->
+            assertEquals(minutes.second, after.getVaultTimeoutInMinutes(userId = userId))
+        }
+    }
+
+    @Test
     fun `appLanguage should pull from SharedPreferences`() {
         val appLanguageKey = "bwPreferencesStorage:appLocale"
         val expected = AppLanguage.AFRIKAANS

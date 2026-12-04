@@ -116,7 +116,10 @@ final class AutoFillModel {
 
     /// Logins whose websites match the page or app.
     var suggestions: [CipherView] {
-        logins.filter { login in targets.contains { UriMatcher.matches(login.login, target: $0) } }
+        let allowed = targets.filter { !UriMatcher.isBlocked($0, by: SharedContainer.blockedUris) }
+        return logins.filter { login in
+            allowed.contains { UriMatcher.matches(login.login, target: $0, defaultMatch: SharedContainer.defaultUriMatch) }
+        }
     }
 
     func select(_ login: CipherView) {

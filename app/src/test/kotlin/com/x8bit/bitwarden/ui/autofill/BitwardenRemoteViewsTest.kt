@@ -384,14 +384,14 @@ class BitwardenRemoteViewsTest {
 }
 
 private const val APP_NAME = "Bitwarden"
-private const val COLOR_DARK_BACKGROUND: Int = -15590873
-private const val COLOR_DARK_ICON_TINT: Int = -6904901
-private const val COLOR_DARK_TEXT_PRIMARY: Int = -788743
-private const val COLOR_DARK_TEXT_SECONDARY: Int = -6904901
-private const val COLOR_LIGHT_BACKGROUND: Int = -788743
-private const val COLOR_LIGHT_ICON_TINT: Int = -10850927
-private const val COLOR_LIGHT_TEXT_PRIMARY: Int = -14999511
-private const val COLOR_LIGHT_TEXT_SECONDARY: Int = -10850927
+private const val COLOR_DARK_BACKGROUND: Int = -16777216
+private const val COLOR_DARK_ICON_TINT: Int = -1
+private const val COLOR_DARK_TEXT_PRIMARY: Int = -1
+private const val COLOR_DARK_TEXT_SECONDARY: Int = -6776673
+private const val COLOR_LIGHT_BACKGROUND: Int = -855305
+private const val COLOR_LIGHT_ICON_TINT: Int = -16777216
+private const val COLOR_LIGHT_TEXT_PRIMARY: Int = -16777216
+private const val COLOR_LIGHT_TEXT_SECONDARY: Int = -9671568
 private const val GO_TO_MY_VAULT = "Go to my vault"
 private const val ICON_RES: Int = 41421421
 private const val NAME: String = "NAME"

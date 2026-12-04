@@ -184,7 +184,7 @@ class VerificationCodeScreenTest : BitwardenComposeTest() {
         mutableStateFlow.update { DEFAULT_STATE }
 
         composeTestRule
-            .onNodeWithText(text = "ITEMS (2)")
+            .onNodeWithText(text = "Items (2)")
             .assertDoesNotExist()
 
         mutableStateFlow.update {
@@ -199,7 +199,7 @@ class VerificationCodeScreenTest : BitwardenComposeTest() {
         }
 
         composeTestRule
-            .onNodeWithText(text = "ITEMS (2)")
+            .onNodeWithText(text = "Items (2)")
             .performScrollTo()
             .assertIsDisplayed()
     }
@@ -208,7 +208,7 @@ class VerificationCodeScreenTest : BitwardenComposeTest() {
     fun `Items text count should be displayed according to state`() {
         mutableStateFlow.update { DEFAULT_STATE }
         composeTestRule
-            .onNodeWithText(text = "ITEMS (1)")
+            .onNodeWithText(text = "Items (1)")
             .assertDoesNotExist()
 
         mutableStateFlow.update {
@@ -222,7 +222,7 @@ class VerificationCodeScreenTest : BitwardenComposeTest() {
         }
 
         composeTestRule
-            .onNodeWithText(text = "ITEMS (1)")
+            .onNodeWithText(text = "Items (1)")
             .performScrollTo()
             .assertIsDisplayed()
 
@@ -240,7 +240,7 @@ class VerificationCodeScreenTest : BitwardenComposeTest() {
         }
 
         composeTestRule
-            .onNodeWithText(text = "ITEMS (4)")
+            .onNodeWithText(text = "Items (4)")
             .performScrollTo()
             .assertIsDisplayed()
     }

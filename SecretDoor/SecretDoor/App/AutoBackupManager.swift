@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import UIKit
 
-/// Automatic backups: the user picks a folder once (for example in iCloud Drive) and SecretDoor
-/// rewrites `<vault name>.secretdoor` there daily or weekly. Backups are encrypted with the key
+/// Automatic backups: the user saves a backup file once (in iCloud Drive, Google Drive or another
+/// provider in the Files app) and SecretDoor rewrites it daily or weekly, as on Android. Backups are encrypted with the key
 /// stored in the Keychain, so they also run while the vault is locked. iOS gives apps no exact
 /// schedule, so a due backup is written the next time the app goes to the background or the
 /// vault changes.
@@ -32,9 +32,9 @@ final class AutoBackupManager {
 
     struct Settings: Codable, Equatable {
         var frequency: Frequency = .off
+        /// The backup folder of earlier versions, only read to move away from it.
         var folderBookmark: Data?
-        var folderName: String?
-        /// A backup file chosen in the save dialog (works with Google Drive); used instead of the folder.
+        /// The backup file chosen in the save dialog.
         var fileBookmark: Data?
         var fileName: String?
         var lastSuccess: Date?
@@ -50,25 +50,25 @@ final class AutoBackupManager {
            let decoded = try? JSONDecoder().decode([String: Settings].self, from: data) {
             settingsByVault = decoded
         }
+        removeBackupFolders()
+    }
+
+    /// Backup folders are gone: a vault that only had a folder asks for a backup file instead.
+    private func removeBackupFolders() {
+        for (userId, value) in settingsByVault where value.folderBookmark != nil {
+            update(userId: userId) {
+                $0.folderBookmark = nil
+                if $0.fileBookmark == nil {
+                    $0.lastError = String(localized: "Backup folders are no longer used. Choose a backup file to continue automatic backups.")
+                }
+            }
+        }
     }
 
     func settings(userId: String) -> Settings { settingsByVault[userId] ?? Settings() }
 
     func setFrequency(_ frequency: Frequency, userId: String) {
         update(userId: userId) { $0.frequency = frequency }
-    }
-
-    /// Remembers the folder picked in the document picker (a security-scoped URL).
-    func setFolder(_ url: URL, userId: String) throws {
-        let accessing = url.startAccessingSecurityScopedResource()
-        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-        let bookmark = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
-        update(userId: userId) {
-            $0.folderBookmark = bookmark
-            $0.folderName = url.lastPathComponent
-            $0.lastError = nil
-            if $0.frequency == .off { $0.frequency = .daily }
-        }
     }
 
     /// Remembers a backup file (the result of the save dialog) that later backups overwrite.
@@ -92,12 +92,6 @@ final class AutoBackupManager {
         }
     }
 
-    /// Whether automatic backups have somewhere to go.
-    func hasTarget(userId: String) -> Bool {
-        let value = settings(userId: userId)
-        return value.fileBookmark != nil || value.folderBookmark != nil
-    }
-
     func removeSettings(userId: String) {
         settingsByVault[userId] = nil
         persist()
@@ -106,8 +100,7 @@ final class AutoBackupManager {
     /// Writes a backup when one is due (or `force`).
     func runIfDue(storage: VaultStorage, meta: VaultMeta, afterChange: Bool = false, force: Bool = false) {
         let current = settings(userId: meta.userId)
-        guard let bookmark = current.fileBookmark ?? current.folderBookmark, !runningVaults.contains(meta.userId) else { return }
-        let targetsFile = current.fileBookmark != nil
+        guard let bookmark = current.fileBookmark, !runningVaults.contains(meta.userId) else { return }
         if !force {
             guard let interval = current.frequency.interval else { return }
             if let last = current.lastSuccess, Date().timeIntervalSince(last) < interval { return }
@@ -125,7 +118,6 @@ final class AutoBackupManager {
         runningVaults.insert(meta.userId)
         // Ask iOS for time to finish when this runs as the app goes to the background.
         let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "SecretDoor backup")
-        let fileName = "\(meta.displayName.replacingOccurrences(of: "/", with: "-")).\(BackupFile.fileExtension)"
         Task.detached(priority: .utility) { [weak self] in
             var refreshedBookmark: Data?
             let result: Result<Void, Error> = Result {
@@ -136,11 +128,7 @@ final class AutoBackupManager {
                 // Cloud providers such as Google Drive let bookmarks go stale; make a fresh one.
                 if isStale { refreshedBookmark = try? location.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) }
                 let data = try storage.makeBackup(userId: meta.userId, fileKey: key)
-                if targetsFile {
-                    try Self.overwrite(location, with: data)
-                } else {
-                    try Self.write(data, named: fileName, in: location)
-                }
+                try Self.overwrite(location, with: data)
             }
             await MainActor.run {
                 guard let self else {
@@ -150,9 +138,7 @@ final class AutoBackupManager {
                 defer { UIApplication.shared.endBackgroundTask(backgroundTask) }
                 self.runningVaults.remove(meta.userId)
                 self.update(userId: meta.userId) {
-                    if let refreshedBookmark {
-                        if targetsFile { $0.fileBookmark = refreshedBookmark } else { $0.folderBookmark = refreshedBookmark }
-                    }
+                    if let refreshedBookmark { $0.fileBookmark = refreshedBookmark }
                     $0.lastAttempt = Date()
                     switch result {
                     case .success:
@@ -166,36 +152,8 @@ final class AutoBackupManager {
         }
     }
 
-    /// Writes the backup the way cloud folders (Google Drive, iCloud Drive, Dropbox) expect:
-    /// the file is prepared in a temporary folder and then copied or swapped in through a file
-    /// coordinator. Writing atomically straight into the cloud folder, as before, can fail with
-    /// providers that do not allow the temporary file it creates there.
-    private static func write(_ data: Data, named fileName: String, in folder: URL) throws {
-        let fileManager = FileManager.default
-        let temporary = fileManager.temporaryDirectory.appendingPathComponent("backup-\(UUID().uuidString)", isDirectory: true)
-        try fileManager.createDirectory(at: temporary, withIntermediateDirectories: true)
-        defer { try? fileManager.removeItem(at: temporary) }
-        let source = temporary.appendingPathComponent(fileName)
-        try data.write(to: source, options: .completeFileProtection)
-
-        let target = folder.appendingPathComponent(fileName)
-        var coordinationError: NSError?
-        var writeError: Error?
-        NSFileCoordinator().coordinate(writingItemAt: target, options: .forReplacing, error: &coordinationError) { url in
-            do {
-                if fileManager.fileExists(atPath: url.path) {
-                    _ = try fileManager.replaceItemAt(url, withItemAt: source)
-                } else {
-                    try fileManager.copyItem(at: source, to: url)
-                }
-            } catch {
-                writeError = error
-            }
-        }
-        if let error = coordinationError ?? writeError { throw error }
-    }
-
-    /// Replaces the contents of the chosen backup file in place.
+    /// Replaces the contents of the chosen backup file in place. The new contents are prepared in
+    /// a temporary folder and swapped in through a file coordinator, as cloud providers expect.
     private static func overwrite(_ file: URL, with data: Data) throws {
         let fileManager = FileManager.default
         let temporary = fileManager.temporaryDirectory.appendingPathComponent("backup-\(UUID().uuidString)", isDirectory: true)

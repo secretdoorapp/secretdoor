@@ -25,6 +25,7 @@ fun BitwardenUnlockWithBiometricsSwitch(
     onEnableBiometrics: () -> Unit,
     cardStyle: CardStyle,
     modifier: Modifier = Modifier,
+    leadingIconRes: Int? = null,
 ) {
     val biometricsDescription: String = when (biometricSupportStatus) {
         BiometricSupportStatus.CLASS_3_SUPPORTED -> {
@@ -49,7 +50,12 @@ fun BitwardenUnlockWithBiometricsSwitch(
             }
         },
         enabled = biometricSupportStatus == BiometricSupportStatus.CLASS_3_SUPPORTED,
-        supportingText = biometricsDescription,
+        // The compact settings list explains only why biometrics cannot be turned on.
+        supportingText = biometricsDescription.takeIf {
+            leadingIconRes == null ||
+                biometricSupportStatus != BiometricSupportStatus.CLASS_3_SUPPORTED
+        },
+        leadingIconRes = leadingIconRes,
         cardStyle = cardStyle,
     )
 }

@@ -46,6 +46,18 @@ nonisolated enum SharedContainer {
         set { defaults.set(newValue, forKey: "autofill.copyTotp") }
     }
 
+    /// How a website without its own match type is matched ("Default URI match detection").
+    static var defaultUriMatch: UriMatchType {
+        get { (defaults.object(forKey: "autofill.defaultUriMatch") as? Int).flatMap(UriMatchType.init(rawValue:)) ?? .domain }
+        set { defaults.set(newValue.rawValue, forKey: "autofill.defaultUriMatch") }
+    }
+
+    /// Websites SecretDoor offers no logins for ("Block autofill").
+    static var blockedUris: [String] {
+        get { defaults.stringArray(forKey: "autofill.blockedUris") ?? [] }
+        set { defaults.set(newValue, forKey: "autofill.blockedUris") }
+    }
+
     /// Seconds after which copied values are cleared (shared with the app's setting).
     static var clipboardClearSeconds: Int {
         get { defaults.object(forKey: "clipboardClearSeconds") as? Int ?? 90 }

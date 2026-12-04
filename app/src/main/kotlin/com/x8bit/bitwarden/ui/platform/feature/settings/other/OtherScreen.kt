@@ -1,6 +1,5 @@
 package com.x8bit.bitwarden.ui.platform.feature.settings.other
 
-import android.content.res.Resources
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,12 +13,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -30,19 +26,17 @@ import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
 import com.bitwarden.ui.platform.components.appbar.BitwardenTopAppBar
 import com.bitwarden.ui.platform.components.dialog.BitwardenBasicDialog
 import com.bitwarden.ui.platform.components.dialog.BitwardenLoadingDialog
-import com.bitwarden.ui.platform.components.dialog.BitwardenTwoButtonDialog
-import com.bitwarden.ui.platform.components.dropdown.BitwardenMultiSelectButton
 import com.bitwarden.ui.platform.components.model.CardStyle
 import com.bitwarden.ui.platform.components.scaffold.BitwardenScaffold
 import com.bitwarden.ui.platform.components.snackbar.BitwardenSnackbarHost
 import com.bitwarden.ui.platform.components.snackbar.model.rememberBitwardenSnackbarHostState
-import com.bitwarden.ui.platform.components.toggle.BitwardenSwitch
 import com.bitwarden.ui.platform.components.util.rememberVectorPainter
 import com.bitwarden.ui.platform.resource.BitwardenDrawable
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.x8bit.bitwarden.data.platform.repository.model.ClearClipboardFrequency
 import com.x8bit.bitwarden.data.platform.repository.util.displayLabel
-import kotlinx.collections.immutable.toImmutableList
+import com.x8bit.bitwarden.ui.platform.components.row.SettingsPickerRow
+import com.x8bit.bitwarden.ui.platform.components.toggle.ScreenCaptureRow
 
 /**
  * Displays the other screen.
@@ -111,9 +105,14 @@ private fun OtherContent(
     ) {
         Spacer(modifier = Modifier.height(height = 12.dp))
         if (!state.isPreAuth) {
-            ClearClipboardFrequencyRow(
-                currentSelection = state.clearClipboardFrequency,
-                onFrequencySelection = onClipboardFrequencyChange,
+            SettingsPickerRow(
+                title = stringResource(id = BitwardenString.clear_clipboard),
+                iconRes = BitwardenDrawable.ic_copy,
+                options = ClearClipboardFrequency.entries,
+                selectedOption = state.clearClipboardFrequency,
+                optionLabel = { it.displayLabel },
+                onOptionSelected = onClipboardFrequencyChange,
+                cardStyle = CardStyle.Full,
                 modifier = Modifier
                     .testTag(tag = "ClearClipboardChooser")
                     .fillMaxWidth()
@@ -123,83 +122,22 @@ private fun OtherContent(
             Spacer(modifier = Modifier.height(height = 8.dp))
         }
 
-        ScreenCaptureRow(
-            currentValue = state.allowScreenCapture,
-            onValueChange = onScreenCaptureChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(tag = "AllowScreenCaptureSwitch")
-                .standardHorizontalMargin(),
-        )
+        // With a vault, this switch is in Account security.
+        if (state.isPreAuth) {
+            ScreenCaptureRow(
+                currentValue = state.allowScreenCapture,
+                onValueChange = onScreenCaptureChange,
+                cardStyle = CardStyle.Full,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(tag = "AllowScreenCaptureSwitch")
+                    .standardHorizontalMargin(),
+            )
+        }
 
         Spacer(modifier = Modifier.height(height = 16.dp))
         Spacer(modifier = Modifier.navigationBarsPadding())
     }
-}
-
-@Composable
-private fun ScreenCaptureRow(
-    currentValue: Boolean,
-    onValueChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var shouldShowScreenCaptureConfirmDialog by remember { mutableStateOf(false) }
-
-    BitwardenSwitch(
-        label = stringResource(id = BitwardenString.allow_screen_capture),
-        isChecked = currentValue,
-        onCheckedChange = {
-            if (currentValue) {
-                onValueChange(false)
-            } else {
-                shouldShowScreenCaptureConfirmDialog = true
-            }
-        },
-        cardStyle = CardStyle.Full,
-        modifier = modifier,
-    )
-
-    if (shouldShowScreenCaptureConfirmDialog) {
-        BitwardenTwoButtonDialog(
-            title = stringResource(BitwardenString.allow_screen_capture),
-            message = stringResource(
-                BitwardenString.are_you_sure_you_want_to_enable_screen_capture,
-            ),
-            confirmButtonText = stringResource(BitwardenString.yes),
-            dismissButtonText = stringResource(id = BitwardenString.cancel),
-            onConfirmClick = {
-                onValueChange(true)
-                shouldShowScreenCaptureConfirmDialog = false
-            },
-            onDismissClick = { shouldShowScreenCaptureConfirmDialog = false },
-            onDismissRequest = { shouldShowScreenCaptureConfirmDialog = false },
-        )
-    }
-}
-
-@Composable
-private fun ClearClipboardFrequencyRow(
-    currentSelection: ClearClipboardFrequency,
-    onFrequencySelection: (ClearClipboardFrequency) -> Unit,
-    modifier: Modifier = Modifier,
-    resources: Resources = LocalResources.current,
-) {
-    BitwardenMultiSelectButton(
-        label = stringResource(id = BitwardenString.clear_clipboard),
-        supportingText = stringResource(id = BitwardenString.clear_clipboard_description),
-        options = ClearClipboardFrequency.entries.map { it.displayLabel() }.toImmutableList(),
-        selectedOption = currentSelection.displayLabel(),
-        onOptionSelected = { selectedFrequency ->
-            onFrequencySelection(
-                ClearClipboardFrequency
-                    .entries
-                    .first { it.displayLabel.toString(resources) == selectedFrequency },
-            )
-        },
-        textFieldTestTag = "ClearClipboardAfterLabel",
-        cardStyle = CardStyle.Full,
-        modifier = modifier,
-    )
 }
 
 @Composable

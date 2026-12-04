@@ -47,6 +47,7 @@ class OtherScreenTest : BitwardenComposeTest() {
 
     @Test
     fun `on allow screen capture confirm should send AllowScreenCaptureToggle`() {
+        mutableStateFlow.update { it.copy(isPreAuth = true) }
         composeTestRule.onNodeWithText("Allow screen capture").performScrollTo().performClick()
         composeTestRule.onNodeWithText("Yes").performClick()
         composeTestRule.assertNoDialogExists()
@@ -56,6 +57,7 @@ class OtherScreenTest : BitwardenComposeTest() {
 
     @Test
     fun `on allow screen capture cancel should dismiss dialog`() {
+        mutableStateFlow.update { it.copy(isPreAuth = true) }
         composeTestRule.onNodeWithText("Allow screen capture").performScrollTo().performClick()
         composeTestRule
             .onAllNodesWithText("Cancel")
@@ -66,6 +68,7 @@ class OtherScreenTest : BitwardenComposeTest() {
 
     @Test
     fun `on allow screen capture row click should display confirm enable screen capture dialog`() {
+        mutableStateFlow.update { it.copy(isPreAuth = true) }
         composeTestRule.onNodeWithText("Allow screen capture").performScrollTo().performClick()
         composeTestRule
             .onAllNodesWithText("Allow screen capture")
@@ -91,7 +94,7 @@ class OtherScreenTest : BitwardenComposeTest() {
     @Test
     fun `on clear clipboard row click should show show clipboard selection dialog`() {
         composeTestRule
-            .onNodeWithContentDescription(label = "Never. Clear clipboard")
+            .onNodeWithText("Clear clipboard")
             .performScrollTo()
             .performClick()
         composeTestRule
@@ -103,7 +106,7 @@ class OtherScreenTest : BitwardenComposeTest() {
     @Test
     fun `on clear clipboard dialog item click should send ClearClipboardFrequencyChange`() {
         composeTestRule
-            .onNodeWithContentDescription(label = "Never. Clear clipboard")
+            .onNodeWithText("Clear clipboard")
             .performScrollTo()
             .performClick()
         composeTestRule
@@ -124,7 +127,7 @@ class OtherScreenTest : BitwardenComposeTest() {
     @Test
     fun `on clear clipboard dialog cancel should dismiss dialog`() {
         composeTestRule
-            .onNodeWithContentDescription(label = "Never. Clear clipboard")
+            .onNodeWithText("Clear clipboard")
             .performScrollTo()
             .performClick()
         composeTestRule.onNodeWithText("Cancel").performClick()
@@ -167,7 +170,7 @@ class OtherScreenTest : BitwardenComposeTest() {
             .assertExists()
         composeTestRule
             .onNodeWithText(text = "Allow screen capture")
-            .assertExists()
+            .assertDoesNotExist()
 
         mutableStateFlow.update { it.copy(isPreAuth = true) }
         composeTestRule

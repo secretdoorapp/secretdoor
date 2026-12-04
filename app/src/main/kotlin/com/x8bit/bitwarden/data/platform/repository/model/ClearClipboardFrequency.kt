@@ -12,6 +12,7 @@ enum class ClearClipboardFrequency(
     TWENTY_SECONDS(20),
     THIRTY_SECONDS(30),
     ONE_MINUTE(60),
+    NINETY_SECONDS(90),
     TWO_MINUTES(120),
     FIVE_MINUTES(300),
 }

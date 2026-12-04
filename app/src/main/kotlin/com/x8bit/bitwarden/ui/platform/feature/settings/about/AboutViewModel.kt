@@ -90,6 +90,7 @@ class AboutViewModel @Inject constructor(
         AboutAction.BackClick -> handleBackClick()
         AboutAction.HelpCenterClick -> handleHelpCenterClick()
         AboutAction.PrivacyPolicyClick -> handlePrivacyPolicyClick()
+        AboutAction.SupportClick -> sendEvent(AboutEvent.NavigateToSupport)
         AboutAction.SourceCodeClick -> sendEvent(AboutEvent.NavigateToSourceCode)
         AboutAction.LicenseClick -> sendEvent(AboutEvent.NavigateToLicense)
         AboutAction.NoticesClick -> sendEvent(AboutEvent.NavigateToNotices)
@@ -225,6 +226,11 @@ sealed class AboutEvent {
     data object NavigateToPrivacyPolicy : AboutEvent()
 
     /**
+     * Navigates to the support page.
+     */
+    data object NavigateToSupport : AboutEvent()
+
+    /**
      * Navigates to the source code of the app.
      */
     data object NavigateToSourceCode : AboutEvent()
@@ -258,6 +264,11 @@ sealed class AboutAction {
      * User clicked the privacy policy row.
      */
     data object PrivacyPolicyClick : AboutAction()
+
+    /**
+     * User clicked the support row.
+     */
+    data object SupportClick : AboutAction()
 
     /**
      * User clicked the source code row.

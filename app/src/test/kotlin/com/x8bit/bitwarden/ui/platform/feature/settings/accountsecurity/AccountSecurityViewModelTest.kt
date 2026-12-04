@@ -60,10 +60,10 @@ class AccountSecurityViewModelTest : BaseViewModelTest() {
         every { isUnlockWithPinEnabled } returns false
         every { vaultTimeout } returns VaultTimeout.ThirtyMinutes
         every { vaultTimeoutAction } returns VaultTimeoutAction.LOCK
+        every { isScreenCaptureAllowed } returns false
         every { isUnlockWithBiometricsEnabledFlow } returns mutableBiometricsUnlockEnabledFlow
         every { isUnlockWithPinEnabledFlow } returns mutablePinUnlockEnabledFlow
     }
-
 
     private val mutableFirstTimeStateFlow = MutableStateFlow(FirstTimeState())
     private val firstTimeActionManager: FirstTimeActionManager = mockk {
@@ -114,15 +114,6 @@ class AccountSecurityViewModelTest : BaseViewModelTest() {
         }
     }
 
-    @Test
-    fun `on DeleteAccountClick should emit NavigateToDeleteAccount`() = runTest {
-        val viewModel = createViewModel()
-        viewModel.eventFlow.test {
-            viewModel.trySendAction(AccountSecurityAction.DeleteAccountClick)
-            assertEquals(AccountSecurityEvent.NavigateToDeleteAccount, awaitItem())
-        }
-    }
-
     @Suppress("MaxLineLength")
     @Test
     fun `on DismissSessionTimeoutActionDialog should update shouldShowSessionTimeoutActionDialog`() =
@@ -154,42 +145,6 @@ class AccountSecurityViewModelTest : BaseViewModelTest() {
             viewModel.stateFlow.value,
         )
         verify { settingsRepository.vaultTimeout = VaultTimeout.FourHours }
-    }
-
-    @Test
-    fun `on CustomVaultTimeoutSelect should update the selection()`() = runTest {
-        every { settingsRepository.vaultTimeout = any() } just runs
-        val viewModel = createViewModel()
-        viewModel.trySendAction(
-            AccountSecurityAction.CustomVaultTimeoutSelect(
-                customVaultTimeout = VaultTimeout.Custom(vaultTimeoutInMinutes = 360),
-            ),
-        )
-        assertEquals(
-            DEFAULT_STATE.copy(
-                vaultTimeout = VaultTimeout.Custom(vaultTimeoutInMinutes = 360),
-            ),
-            viewModel.stateFlow.value,
-        )
-        verify {
-            settingsRepository.vaultTimeout = VaultTimeout.Custom(vaultTimeoutInMinutes = 360)
-        }
-    }
-
-    @Test
-    fun `on VaultTimeoutActionSelect should update vault timeout action`() = runTest {
-        every { settingsRepository.vaultTimeoutAction = any() } just runs
-        val viewModel = createViewModel()
-        viewModel.trySendAction(
-            AccountSecurityAction.VaultTimeoutActionSelect(VaultTimeoutAction.LOGOUT),
-        )
-        assertEquals(
-            DEFAULT_STATE.copy(
-                vaultTimeoutAction = VaultTimeoutAction.LOGOUT,
-            ),
-            viewModel.stateFlow.value,
-        )
-        verify { settingsRepository.vaultTimeoutAction = VaultTimeoutAction.LOGOUT }
     }
 
     @Test
@@ -683,5 +638,6 @@ private val DEFAULT_STATE: AccountSecurityState = AccountSecurityState(
     userId = DEFAULT_USER_ID,
     vaultTimeout = VaultTimeout.ThirtyMinutes,
     vaultTimeoutAction = VaultTimeoutAction.LOCK,
+    isScreenCaptureAllowed = false,
     shouldShowUnlockActionCard = false,
 )

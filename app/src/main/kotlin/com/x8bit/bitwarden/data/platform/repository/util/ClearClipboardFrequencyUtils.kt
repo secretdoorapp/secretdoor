@@ -15,6 +15,7 @@ val ClearClipboardFrequency.displayLabel: Text
         ClearClipboardFrequency.TWENTY_SECONDS -> BitwardenString.twenty_seconds
         ClearClipboardFrequency.THIRTY_SECONDS -> BitwardenString.thirty_seconds
         ClearClipboardFrequency.ONE_MINUTE -> BitwardenString.one_minute
+        ClearClipboardFrequency.NINETY_SECONDS -> BitwardenString.ninety_seconds
         ClearClipboardFrequency.TWO_MINUTES -> BitwardenString.two_minutes
         ClearClipboardFrequency.FIVE_MINUTES -> BitwardenString.five_minutes
     }

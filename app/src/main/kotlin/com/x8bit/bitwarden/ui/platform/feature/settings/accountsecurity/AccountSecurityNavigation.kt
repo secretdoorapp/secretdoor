@@ -17,14 +17,12 @@ data object AccountSecurityRoute
  */
 fun NavGraphBuilder.accountSecurityDestination(
     onNavigateBack: () -> Unit,
-    onNavigateToDeleteAccount: () -> Unit,
     onNavigateToChangeMasterPassword: () -> Unit,
     onNavigateToSetupUnlockScreen: () -> Unit,
 ) {
     composableWithPushTransitions<AccountSecurityRoute> {
         AccountSecurityScreen(
             onNavigateBack = onNavigateBack,
-            onNavigateToDeleteAccount = onNavigateToDeleteAccount,
             onNavigateToChangeMasterPassword = onNavigateToChangeMasterPassword,
             onNavigateToSetupUnlockScreen = onNavigateToSetupUnlockScreen,
         )

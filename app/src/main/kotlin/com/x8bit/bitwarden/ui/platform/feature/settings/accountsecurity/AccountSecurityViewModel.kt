@@ -3,14 +3,12 @@ package com.x8bit.bitwarden.ui.platform.feature.settings.accountsecurity
 import android.os.Parcelable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.bitwarden.core.data.manager.model.FlagKey
 import com.bitwarden.ui.platform.base.BaseViewModel
 import com.bitwarden.ui.platform.resource.BitwardenString
 import com.bitwarden.ui.util.Text
 import com.bitwarden.ui.util.asText
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
 import com.x8bit.bitwarden.data.auth.repository.model.LogoutReason
-import com.x8bit.bitwarden.data.platform.manager.FeatureFlagManager
 import com.x8bit.bitwarden.data.platform.manager.FirstTimeActionManager
 import com.x8bit.bitwarden.data.platform.repository.SettingsRepository
 import com.x8bit.bitwarden.data.platform.repository.model.BiometricsKeyResult
@@ -54,6 +52,7 @@ class AccountSecurityViewModel @Inject constructor(
             userId = userId,
             vaultTimeout = settingsRepository.vaultTimeout,
             vaultTimeoutAction = settingsRepository.vaultTimeoutAction,
+            isScreenCaptureAllowed = settingsRepository.isScreenCaptureAllowed,
             shouldShowUnlockActionCard = false,
         )
     },
@@ -94,16 +93,14 @@ class AccountSecurityViewModel @Inject constructor(
 
     override fun handleAction(action: AccountSecurityAction): Unit = when (action) {
         AccountSecurityAction.BackClick -> handleBackClick()
+        is AccountSecurityAction.AllowScreenCaptureToggle -> handleAllowScreenCaptureToggle(action)
         AccountSecurityAction.ChangeMasterPasswordClick -> handleChangeMasterPasswordClick()
         AccountSecurityAction.ConfirmLogoutClick -> handleConfirmLogoutClick()
-        AccountSecurityAction.DeleteAccountClick -> handleDeleteAccountClick()
         AccountSecurityAction.DismissDialog -> handleDismissDialog()
         AccountSecurityAction.EnableBiometricsClick -> handleEnableBiometricsClick()
         AccountSecurityAction.LockNowClick -> handleLockNowClick()
         AccountSecurityAction.LogoutClick -> handleLogoutClick()
         is AccountSecurityAction.VaultTimeoutTypeSelect -> handleVaultTimeoutTypeSelect(action)
-        is AccountSecurityAction.CustomVaultTimeoutSelect -> handleCustomVaultTimeoutSelect(action)
-        is AccountSecurityAction.VaultTimeoutActionSelect -> handleVaultTimeoutActionSelect(action)
         AccountSecurityAction.UnlockWithBiometricToggleDisabled -> {
             handleUnlockWithBiometricToggleDisabled()
         }
@@ -127,6 +124,13 @@ class AccountSecurityViewModel @Inject constructor(
         sendEvent(AccountSecurityEvent.NavigateToSetupUnlockScreen)
     }
 
+    private fun handleAllowScreenCaptureToggle(
+        action: AccountSecurityAction.AllowScreenCaptureToggle,
+    ) {
+        settingsRepository.isScreenCaptureAllowed = action.isAllowed
+        mutableStateFlow.update { it.copy(isScreenCaptureAllowed = action.isAllowed) }
+    }
+
     private fun handleBackClick() = sendEvent(AccountSecurityEvent.NavigateBack)
 
     private fun handleChangeMasterPasswordClick() {
@@ -138,10 +142,6 @@ class AccountSecurityViewModel @Inject constructor(
         authRepository.logout(
             reason = LogoutReason.Click(source = "AccountSecurityViewModel"),
         )
-    }
-
-    private fun handleDeleteAccountClick() {
-        sendEvent(AccountSecurityEvent.NavigateToDeleteAccount)
     }
 
     private fun handleDismissDialog() {
@@ -204,12 +204,6 @@ class AccountSecurityViewModel @Inject constructor(
         handleVaultTimeoutSelect(vaultTimeout = vaultTimeout)
     }
 
-    private fun handleCustomVaultTimeoutSelect(
-        action: AccountSecurityAction.CustomVaultTimeoutSelect,
-    ) {
-        handleVaultTimeoutSelect(vaultTimeout = action.customVaultTimeout)
-    }
-
     private fun handleVaultTimeoutSelect(vaultTimeout: VaultTimeout) {
         mutableStateFlow.update {
             it.copy(
@@ -217,12 +211,6 @@ class AccountSecurityViewModel @Inject constructor(
             )
         }
         settingsRepository.vaultTimeout = vaultTimeout
-    }
-
-    private fun handleVaultTimeoutActionSelect(
-        action: AccountSecurityAction.VaultTimeoutActionSelect,
-    ) {
-        setVaultTimeoutAction(action.vaultTimeoutAction)
     }
 
     private fun handleUnlockWithBiometricToggleDisabled() {
@@ -377,6 +365,7 @@ data class AccountSecurityState(
     val userId: String,
     val vaultTimeout: VaultTimeout,
     val vaultTimeoutAction: VaultTimeoutAction,
+    val isScreenCaptureAllowed: Boolean,
     val shouldShowUnlockActionCard: Boolean,
 ) : Parcelable {
     /**
@@ -386,22 +375,6 @@ data class AccountSecurityState(
         get() = isUnlockWithPasswordEnabled ||
             isUnlockWithPinEnabled ||
             isUnlockWithBiometricsEnabled
-
-    /**
-     * Indicates that the vault timeout action is enabled.
-     */
-    val isSessionTimeoutActionEnabled: Boolean
-        get() = hasUnlockMechanism
-
-    /**
-     * The text to display for the session timeout action.
-     */
-    val sessionTimeoutActionSupportingText: Text?
-        get() = if (!hasUnlockMechanism) {
-            BitwardenString.set_up_an_unlock_option_to_change_your_vault_timeout_action.asText()
-        } else {
-            null
-        }
 }
 
 /**
@@ -447,11 +420,6 @@ sealed class AccountSecurityEvent {
     data object NavigateToApplicationDataSettings : AccountSecurityEvent()
 
     /**
-     * Navigate to the delete account screen.
-     */
-    data object NavigateToDeleteAccount : AccountSecurityEvent()
-
-    /**
      * Navigate to the change master password screen.
      */
     data object NavigateToChangeMasterPassword : AccountSecurityEvent()
@@ -481,6 +449,11 @@ sealed class AccountSecurityAction {
     data object BackClick : AccountSecurityAction()
 
     /**
+     * User toggled "Allow screen capture".
+     */
+    data class AllowScreenCaptureToggle(val isAllowed: Boolean) : AccountSecurityAction()
+
+    /**
      * User clicked change master password.
      */
     data object ChangeMasterPasswordClick : AccountSecurityAction()
@@ -489,11 +462,6 @@ sealed class AccountSecurityAction {
      * User confirmed they want to logout.
      */
     data object ConfirmLogoutClick : AccountSecurityAction()
-
-    /**
-     * User clicked delete account.
-     */
-    data object DeleteAccountClick : AccountSecurityAction()
 
     /**
      * User dismissed the currently displayed dialog.
@@ -520,20 +488,6 @@ sealed class AccountSecurityAction {
      */
     data class VaultTimeoutTypeSelect(
         val vaultTimeoutType: VaultTimeout.Type,
-    ) : AccountSecurityAction()
-
-    /**
-     * User selected an updated [VaultTimeout.Custom].
-     */
-    data class CustomVaultTimeoutSelect(
-        val customVaultTimeout: VaultTimeout.Custom,
-    ) : AccountSecurityAction()
-
-    /**
-     * User selected a [VaultTimeoutAction].
-     */
-    data class VaultTimeoutActionSelect(
-        val vaultTimeoutAction: VaultTimeoutAction,
     ) : AccountSecurityAction()
 
     /**
