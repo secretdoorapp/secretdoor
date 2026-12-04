@@ -1,0 +1,56 @@
+name: Android release AAB (unsigned)
+
+# Runs only when started by hand. The bundle is unsigned: sign it on your own computer
+# before uploading it to Google Play. Never add the upload key or its password to GitHub.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the unsigned release bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # Needed to strip native libraries; without it the bundle is much larger.
+      - name: Install the Android NDK
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"'
+
+      # SECRETDOOR_KEYSTORE_PASSWORD is deliberately not set, so nothing is signed.
+      - name: Build the release bundle
+        env:
+          # A classic personal access token with only read:packages, for the Bitwarden SDK.
+          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: ./gradlew app:bundleFdroidRelease
+
+      # Puts the version in the file name, e.g. SecretDoor-1.0.2-code6-unsigned.aab.
+      - name: Name the bundle after its version
+        run: |
+          version() { sed -n "s/^$1 *= *\"\(.*\)\"/\1/p" gradle/libs.versions.toml; }
+          name="SecretDoor-$(version appVersionName)-code$(version appVersionCode)-unsigned.aab"
+          mkdir -p "$RUNNER_TEMP/bundle"
+          cp app/build/outputs/bundle/fdroidRelease/app.secretdoor-fdroid.aab \
+            "$RUNNER_TEMP/bundle/$name"
+          echo "Built $name" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/bundle/*.aab
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
