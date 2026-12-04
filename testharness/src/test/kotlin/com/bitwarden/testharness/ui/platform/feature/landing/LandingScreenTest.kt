@@ -44,7 +44,7 @@ class LandingScreenTest : BaseComposeTest() {
     @Test
     fun `test categories header text is displayed`() {
         composeTestRule
-            .onNodeWithText("TEST CATEGORIES")
+            .onNodeWithText("Test Categories")
             .assertIsDisplayed()
     }
 
