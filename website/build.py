@@ -647,18 +647,21 @@ def manual_index():
         <p>Open <em>Settings &gt; Account security</em> to choose how the vault locks and unlocks.</p>
         <ul>
           <li><strong>Unlock with PIN code</strong> (and biometrics, if your phone supports them).</li>
+          <li><strong>Allow screen capture</strong>: allow or block screenshots and screen
+            recording of the app.</li>
           <li><strong>Session timeout</strong>: how long the app waits before locking. New vaults
-            start with <strong>10 minutes</strong>. Pick a shorter time for more safety, or
-            <strong>Never</strong> to keep the vault unlocked until you lock it.
-            <strong>Session timeout action</strong> is what happens when it expires: Lock.</li>
-          <li><strong>Lock now</strong> locks the vault immediately.</li>
-          <li><strong>Change master password</strong> and <strong>Delete vault</strong>.</li>
+            start with <strong>5 minutes</strong>. You can pick from immediately up to 4 hours, or
+            lock only when the app restarts.</li>
+          <li><strong>Change master password</strong>.</li>
+          <li><strong>Lock now</strong> locks the vault immediately. It appears when PIN or
+            biometric unlock is on.</li>
         </ul>
         <p>On the unlock screen, type your master password, or tap <strong>Show master password
           hint</strong> if you need a reminder. More in <a href="/manual/security/">Security</a>.</p>"""))
     add("""
-      <div class="note"><strong>Be careful with Delete vault.</strong> It erases the vault from the
-        phone for good, after you confirm with the master password. Backups you made earlier are
+      <div class="note"><strong>Be careful with Delete vault</strong> (<em>Settings &gt; Vault &gt;
+        Manage vaults</em>). It erases the vault from the phone for good,
+        after you confirm with the master password. Backups you made earlier are
         not affected.</div>
 """)
 
@@ -710,14 +713,15 @@ def manual_index():
     add(side([S("settings", "The Settings screen", "Settings"),
               S("settings-vault", "The Vault settings", "Vault")], """
         <ul>
-          <li><strong>Account security</strong>: unlocking, timeout, master password.</li>
+          <li><strong>Account security</strong>: unlocking, screen capture, timeout, master
+            password.</li>
           <li><strong>Autofill</strong>: autofill and passkeys.</li>
           <li><strong>Vault</strong>: manage vaults, folders, backup, export and import.</li>
           <li><strong>Appearance</strong>: language, theme and dynamic colors.</li>
-          <li><strong>Other</strong>: clear the clipboard after a delay, and allow or block screen
-            capture.</li>
-          <li><strong>About</strong>: the version, this manual, the privacy policy, the source code, the
-            license and open source notices, and the flight recorder for bug reports
+          <li><strong>Other</strong>: how soon the clipboard is cleared. Before you unlock, this is
+            where screen capture is allowed or blocked.</li>
+          <li><strong>About</strong>: the version, this manual, the privacy policy, support, the source
+            code, open source notices, privacy and license, and the flight recorder for bug reports
             (<a href="/manual/flight-recorder/">learn more</a>).</li>
         </ul>"""))
     add(side([S("appearance-dark", "Appearance settings with the dark theme", "Theme"),
