@@ -9,6 +9,7 @@ no build step. Run this script only after editing `docs/` or the pages below:
 Manual topic pages (`/manual/<topic>/`) and the privacy page (`/privacy/`) are generated from the
 Markdown files in `docs/`, so the repository and the website never drift apart.
 """
+import hashlib
 import html
 import os
 import re
@@ -229,11 +230,18 @@ TEMPLATE = """<!doctype html>
 
 # --------------------------------------------------------------------------- Pages
 
+def shot_url(name):
+    """Address of a screenshot, tagged with its content so a replaced picture is fetched again."""
+    with open(os.path.join(ROOT, "assets", "img", "shots", name), "rb") as f:
+        tag = hashlib.sha256(f.read()).hexdigest()[:8]
+    return "/assets/img/shots/%s?v=%s" % (name, tag)
+
+
 def shot(name, alt, caption=None):
     cap = "<figcaption>%s</figcaption>" % caption if caption else ""
-    return ('<figure class="shot"><div class="phone"><img src="/assets/img/shots/%s" alt="%s" '
+    return ('<figure class="shot"><div class="phone"><img src="%s" alt="%s" '
             'width="540" height="1080" loading="lazy"></div>%s</figure>'
-            % (name, html.escape(alt, quote=True), cap))
+            % (shot_url(name), html.escape(alt, quote=True), cap))
 
 
 ICONS = {
