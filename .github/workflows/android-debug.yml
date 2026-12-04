@@ -1,0 +1,44 @@
+name: Android debug APK
+
+# Runs only when started by hand from the Actions tab.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build SecretDoor Dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # Needed to strip native libraries; without it the APK is much larger.
+      - name: Install the Android NDK
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"'
+
+      - name: Build the debug APK
+        env:
+          # A classic personal access token with only read:packages, for the Bitwarden SDK.
+          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: ./gradlew app:assembleFdroidDebug
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/fdroid/debug/*.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

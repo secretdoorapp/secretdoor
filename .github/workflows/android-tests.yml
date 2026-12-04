@@ -1,0 +1,64 @@
+name: Android tests
+
+# Runs on pushes to main that touch more than docs, the website or the iOS app, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "website/**"
+      - "SecretDoor/**"
+
+permissions:
+  contents: read
+
+# A newer push replaces a test run that is still going.
+concurrency:
+  group: android-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # The heap is lowered from the project default to leave room for the test JVMs.
+      # --continue reports the failures of every module instead of stopping at the first.
+      - name: Run the unit tests
+        env:
+          # A classic personal access token with only read:packages, for the Bitwarden SDK.
+          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: >
+          ./gradlew
+          :app:testFdroidDebugUnitTest
+          :cxf:testFdroidDebugUnitTest
+          :core:testDebugUnitTest
+          :data:testDebugUnitTest
+          :network:testDebugUnitTest
+          :testharness:testDebugUnitTest
+          :ui:testDebugUnitTest
+          --continue
+          "-Dorg.gradle.jvmargs=-Xmx4g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: "*/build/reports/tests/"
+          if-no-files-found: ignore
+          retention-days: 14
