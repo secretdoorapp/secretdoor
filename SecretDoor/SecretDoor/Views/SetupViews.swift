@@ -70,19 +70,19 @@ struct CreateVaultView: View {
     @State private var hint = ""
     @State private var isWorking = false
     @State private var error: String?
-    @State private var checksBreaches = false
+    /// The last password found in a data breach with "Check password for data breaches".
+    @State private var exposedPassword: String?
     @State private var warning: PasswordWarning?
 
     /// Why the chosen master password needs a confirmation before the vault is created.
     private enum PasswordWarning {
-        case weak, exposed, weakAndExposed, notChecked, weakAndNotChecked
+        case weak, exposed, weakAndExposed
 
         var title: LocalizedStringKey {
             switch self {
             case .weak: return "Weak master password"
             case .exposed: return "Exposed master password"
             case .weakAndExposed: return "Weak and exposed master password"
-            case .notChecked, .weakAndNotChecked: return "Password not checked"
             }
         }
 
@@ -91,8 +91,6 @@ struct CreateVaultView: View {
             case .weak: return "Anyone who gets a backup file can try to guess the master password. A longer password, or a passphrase of several random words, is much harder to guess."
             case .exposed: return "Password found in a data breach. Use a unique password to protect your vault. Are you sure you want to use an exposed password?"
             case .weakAndExposed: return "Weak password identified and found in a data breach. Use a strong and unique password to protect your vault. Are you sure you want to use this password?"
-            case .notChecked: return "The data breach check could not run. Make sure you are connected to the internet, or create the vault without the check."
-            case .weakAndNotChecked: return "This password is weak, and the data breach check could not run. A longer password, or a passphrase of several random words, is much harder to guess."
             }
         }
     }
@@ -134,9 +132,11 @@ struct CreateVaultView: View {
                 Text("Stored only on this iPhone, not encrypted. It is not included in backups.")
             }
             Section {
-                Toggle("Check known data breaches for this password", isOn: $checksBreaches)
+                BreachCheckButton(password: password) { checked, count in
+                    exposedPassword = count > 0 ? checked : nil
+                }
             } footer: {
-                Text("Optional. Only the first 5 characters of a hash of the password are sent to Have I Been Pwned; the password never leaves this iPhone.")
+                Text("Optional. Checks the master password you typed above and shows the result right away. Only the first 5 characters of a hash of the password are sent to Have I Been Pwned; the password never leaves this iPhone.")
             }
             Section {
                 Button {
@@ -171,30 +171,15 @@ struct CreateVaultView: View {
         }
     }
 
-    /// Checks the password (strength, and known breaches if asked), then creates the vault.
+    /// Asks for confirmation if the password is weak or was found in a breach, else creates the vault.
     private func submit() {
         let isWeak = PasswordGenerator.strength(of: password) < 2
-        guard checksBreaches else {
-            if isWeak { warning = .weak } else { create() }
-            return
-        }
-        let candidate = password
-        isWorking = true
-        Task {
-            do {
-                if try await BreachChecker.count(of: candidate) > 0 {
-                    isWorking = false
-                    warning = isWeak ? .weakAndExposed : .exposed
-                } else if isWeak {
-                    isWorking = false
-                    warning = .weak
-                } else {
-                    create()
-                }
-            } catch {
-                isWorking = false
-                warning = isWeak ? .weakAndNotChecked : .notChecked
-            }
+        if password == exposedPassword {
+            warning = isWeak ? .weakAndExposed : .exposed
+        } else if isWeak {
+            warning = .weak
+        } else {
+            create()
         }
     }
 
