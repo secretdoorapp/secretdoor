@@ -25,9 +25,8 @@ SecretDoor has no account, no server, no sync, no analytics and no crash reporti
 ### Known-breach check (Android and iPhone, optional)
 
 SecretDoor can check whether a password appears in known data breaches. It does so only when you
-ask: by tapping "Check password for data breaches" on a login, or when creating a vault, where
-Android has a "Check known data breaches for this password" switch (off by default) and iPhone has
-a "Check password for data breaches" button. The app sends the first 5
+ask, by tapping "Check password for data breaches" on a login or on the screen for creating a
+vault. The app sends the first 5
 characters of the SHA-1 hash of the password to
 [Have I Been Pwned](https://haveibeenpwned.com/API/v3#PwnedPasswords). The service answers with
 a list of hash endings, and the comparison happens on your phone. Your password is never sent.
