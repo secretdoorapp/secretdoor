@@ -10,18 +10,20 @@ be restored on the other.
 
 - Create a vault (Argon2id: 3 iterations, 64 MiB, 4 threads, the same as Android) or restore one
   from a `.secretdoor` backup made on iPhone or Android (format versions 1 and 2).
-- Unlock with the master password or Face ID / Touch ID; auto-lock timeout; the screen is hidden
-  in the app switcher.
+- Unlock with the master password, a PIN or Face ID / Touch ID; auto-lock timeout; the screen is
+  hidden in the app switcher.
 - Logins (usernames, passwords, websites, authenticator keys with live TOTP codes), cards,
   identities, secure notes, SSH keys, bank accounts, driver's licenses and passports; custom
   fields, favorites, folders, trash, password history, master password re-prompt and encrypted
   attachments.
-- Search, password and passphrase generator (EFF long wordlist).
+- Search; password, passphrase (EFF long wordlist) and username generator with history.
 - Optional data breach check (Have I Been Pwned), on a login or for a new master password. Only the
   first 5 characters of the password's SHA-1 hash are sent. This is the app's only network request.
 - Copied values stay off other devices (no Universal Clipboard) and are cleared after a set time.
-- Backups: save a backup file anywhere; automatic daily/weekly backups to a folder you pick (for
-  example in iCloud Drive); import a backup into the current vault (merge) or as a separate vault.
+- Backups: save a backup file anywhere; automatic daily/weekly backups to a file you pick (for
+  example in iCloud Drive or Google Drive); import a backup into the current vault (merge) or as a
+  separate vault.
+- Export the vault as JSON, CSV or password-protected JSON.
 - Several vaults, each with its own master password; change master password; delete vault.
 - AutoFill in Safari and other apps (extension `SecretDoorAutoFill`): unlock with Face ID or the
   master password, logins matching the website first (Bitwarden URI match detection), search,
@@ -29,8 +31,8 @@ be restored on the other.
   suggestions above the keyboard (iOS gets usernames and websites of the unlocked vault, never
   passwords). Turn it on in Settings > General > AutoFill & Passwords.
 
-Not yet on iPhone: PIN unlock, passkeys (passkeys stored by the Android app are kept), import
-from other password managers and export to CSV/JSON.
+Not yet on iPhone: passkeys (passkeys stored by the Android app are kept) and import from other
+password managers.
 
 ## Building
 
@@ -78,8 +80,8 @@ and `attachments/<item id>/<attachment id>`. Everything in them is encrypted wit
 user key. Only `meta.json` (vault name, hint, last backup) is plain.
 
 The Keychain holds, per vault and only on this device: the user key for Face ID (invalidated when
-Face ID enrollment changes) and the backup file key, so automatic backups work while the vault is
-locked.
+Face ID enrollment changes), the user key encrypted with the PIN, and the backup file key, so
+automatic backups work while the vault is locked.
 
 ## License
 
