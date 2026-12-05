@@ -36,6 +36,18 @@ per-vault random salt. The format is described in the source code
 (`data/vault/manager/VaultBackupManagerImpl.kt` and `BackupCrypto.kt`). Because someone with a
 backup file can try guessing offline, **a long master password matters**.
 
+## Quantum computers
+
+Vault items and backup files are encrypted with AES-256, which is considered resistant to attacks by
+quantum computers. This does not cover everything:
+
+- **Your master password** still has to be strong. No encryption makes up for a short or common one.
+  A long passphrase of randomly chosen words that you use nowhere else is a good choice.
+- **Passkeys and SSH keys** are stored encrypted, but the signatures they make for websites and
+  servers use public-key cryptography that a large enough quantum computer could break.
+- **Exported files** are protected differently from backups. Plain JSON and CSV exports are not
+  encrypted at all, and a password-protected export is only as strong as its password.
+
 ## What SecretDoor does not protect against
 
 - A phone that is already compromised (malware that can read the screen or the clipboard, or an
