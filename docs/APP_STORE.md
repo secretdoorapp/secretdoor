@@ -54,10 +54,15 @@ SecretDoor is based on the open source Bitwarden app and is not affiliated with 
 
 ## What's new (1.1.0)
 • Passkeys: save them and sign in to websites and apps
+• Optional check of whether a password has appeared in known data breaches, on a login or for a new master password
+• Save new passwords from websites into your vault (iOS 26.2 or later)
 • Archive items you want to keep out of search and AutoFill
 • Create folders from the vault screen or while editing an item
 • Choose the app's language
-• Check whether a password has appeared in known data breaches
+• Username generator and generator history
+• Default website match detection for AutoFill, and a list of websites to block
+• Automatic backups now go to a backup file you choose. If you used a backup folder, choose a file in Settings > Vault > Backup
+• Advice on strong master passwords, and clearer settings and wording
 
 ## URLs
 - Support URL: https://secretdoor.fyi
@@ -85,7 +90,8 @@ Been Pwned. That cannot identify the password or the user.
   "+" button. AutoFill is turned on in Settings > General > AutoFill & Passwords > SecretDoor.
   Face ID and PIN unlock are optional and are turned on in Settings > Account security. The app
   is free software (GPLv3) with an App Store distribution permission (see LICENSE).
-  New in 1.1.0: passkeys, through the AutoFill extension. With SecretDoor turned on under
+  Changes since the approved 1.0.2: the app now makes one optional network request (the data
+  breach check below); before, it used no network. New in 1.1.0: passkeys, through the AutoFill extension. With SecretDoor turned on under
   AutoFill & Passwords, create a passkey on a test site such as https://webauthn.io, choose
   SecretDoor, unlock and tap "Save passkey as new login"; then sign in on the same site. Also new:
   archive (item screen, "More" menu) and a language choice in Settings > Appearance.
