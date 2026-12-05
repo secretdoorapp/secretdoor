@@ -88,7 +88,24 @@ nonisolated public enum CipherCrypto {
                     guard let value = text(uri["uri"]) else { return nil }
                     return LoginUriView(uri: value, match: uri["match"]?.intValue.flatMap(UriMatchType.init(rawValue:)))
                 }
-                view.login.passkeyCount = login["fido2Credentials"]?.arrayValue?.count ?? 0
+                view.login.passkeys = (login["fido2Credentials"]?.arrayValue ?? []).compactMap { stored in
+                    guard let credentialId = text(stored["credentialId"]),
+                          let keyValue = text(stored["keyValue"]),
+                          let rpId = text(stored["rpId"]) else { return nil }
+                    var passkey = PasskeyView(credentialId: credentialId, keyValue: keyValue, rpId: rpId)
+                    passkey.keyType = text(stored["keyType"]) ?? passkey.keyType
+                    passkey.keyAlgorithm = text(stored["keyAlgorithm"]) ?? passkey.keyAlgorithm
+                    passkey.keyCurve = text(stored["keyCurve"]) ?? passkey.keyCurve
+                    passkey.rpName = text(stored["rpName"])
+                    passkey.userHandle = text(stored["userHandle"])
+                    passkey.userName = text(stored["userName"])
+                    passkey.userDisplayName = text(stored["userDisplayName"])
+                    passkey.counter = text(stored["counter"]) ?? passkey.counter
+                    passkey.discoverable = text(stored["discoverable"]) ?? passkey.discoverable
+                    passkey.creationDate = VaultDate.parse(stored["creationDate"]?.stringValue) ?? view.creationDate
+                    passkey.record = stored
+                    return passkey
+                }
             }
         case .secureNote:
             break
@@ -129,6 +146,28 @@ nonisolated public enum CipherCrypto {
     }
 
     // MARK: Encrypting
+
+    private static func encryptPasskey(_ passkey: PasskeyView, key: SymmetricKey64) throws -> JSONValue {
+        func enc(_ value: String?) throws -> JSONValue {
+            guard let value else { return .null }
+            return .string(try EncString.encrypt(value, key: key).description)
+        }
+        return .object([
+            "credentialId": try enc(passkey.credentialId),
+            "keyType": try enc(passkey.keyType),
+            "keyAlgorithm": try enc(passkey.keyAlgorithm),
+            "keyCurve": try enc(passkey.keyCurve),
+            "keyValue": try enc(passkey.keyValue),
+            "rpId": try enc(passkey.rpId),
+            "rpName": try enc(passkey.rpName),
+            "userHandle": try enc(passkey.userHandle),
+            "userName": try enc(passkey.userName),
+            "userDisplayName": try enc(passkey.userDisplayName),
+            "counter": try enc(passkey.counter),
+            "discoverable": try enc(passkey.discoverable),
+            "creationDate": .string(VaultDate.string(passkey.creationDate)),
+        ])
+    }
 
     /// Encrypts `view`. `original` is the stored record of an existing item (`nil` for a new one).
     public static func encrypt(_ view: CipherView, original: JSONValue?, userKey: SymmetricKey64, now: Date = Date()) throws -> JSONValue {
@@ -171,7 +210,13 @@ nonisolated public enum CipherCrypto {
                     ])
                 }
             login["uris"] = uris.isEmpty ? .null : .array(uris)
-            if login["fido2Credentials"] == nil { login["fido2Credentials"] = .null }
+            // With parts of the item unreadable, the stored passkeys are left exactly as they were.
+            if view.hasDecryptionErrors {
+                if login["fido2Credentials"] == nil { login["fido2Credentials"] = .null }
+            } else {
+                let passkeys = try view.login.passkeys.map { try $0.record ?? encryptPasskey($0, key: key) }
+                login["fido2Credentials"] = passkeys.isEmpty ? .null : .array(passkeys)
+            }
             record["login"] = .object(login)
         case .secureNote:
             record["secureNote"] = .object(["type": .number(0)])

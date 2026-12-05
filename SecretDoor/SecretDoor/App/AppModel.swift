@@ -424,6 +424,7 @@ final class VaultSession {
     }
 
     var activeCiphers: [CipherView] { ciphers.filter { !$0.isDeleted && $0.archivedDate == nil } }
+    var archived: [CipherView] { ciphers.filter { !$0.isDeleted && $0.archivedDate != nil } }
     var trash: [CipherView] { ciphers.filter(\.isDeleted) }
 
     func cipher(id: String) -> CipherView? { ciphers.first { $0.id == id } }
@@ -454,6 +455,13 @@ final class VaultSession {
             records.append(encrypted)
         }
         try commitCiphers(records)
+    }
+
+    /// Archived items are kept, but left out of the vault lists, search and AutoFill.
+    func setArchived(_ view: CipherView, _ isArchived: Bool) throws {
+        var view = view
+        view.archivedDate = isArchived ? Date() : nil
+        try save(view)
     }
 
     func moveToTrash(_ view: CipherView) throws {

@@ -6,10 +6,33 @@ import SwiftUI
 final class CredentialProviderViewController: ASCredentialProviderViewController {
     private let model = AutoFillModel()
 
+    override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
+        AppLanguage.followApp()
+        super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
+    }
+
+    required init?(coder: NSCoder) {
+        AppLanguage.followApp()
+        super.init(coder: coder)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         model.complete = { [weak self] credential in
             self?.extensionContext.completeRequest(withSelectedCredential: credential, completionHandler: nil)
+        }
+        model.completePasskey = { [weak self] credential in
+            self?.extensionContext.completeAssertionRequest(using: credential, completionHandler: nil)
+        }
+        model.completeRegistration = { [weak self] credential in
+            self?.extensionContext.completeRegistrationRequest(using: credential, completionHandler: nil)
+        }
+        model.alreadyRegistered = { [weak self] in
+            if #available(iOS 18.0, *) {
+                self?.extensionContext.cancelRequest(withError: Self.error(.matchedExcludedCredential))
+            } else {
+                self?.extensionContext.cancelRequest(withError: Self.error(.failed))
+            }
         }
         model.cancel = { [weak self] in
             self?.extensionContext.cancelRequest(withError: Self.error(.userCanceled))
@@ -32,6 +55,44 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         model.start(serviceIdentifiers: serviceIdentifiers, recordIdentifier: nil)
     }
 
+    /// A website offers a passkey sign-in and the user chose SecretDoor: show its passkeys, and
+    /// the matching passwords.
+    override func prepareCredentialList(
+        for serviceIdentifiers: [ASCredentialServiceIdentifier],
+        requestParameters: ASPasskeyCredentialRequestParameters
+    ) {
+        model.startPasskey(
+            .init(
+                rpId: requestParameters.relyingPartyIdentifier,
+                clientDataHash: requestParameters.clientDataHash,
+                allowed: requestParameters.allowedCredentials
+            ),
+            serviceIdentifiers: serviceIdentifiers,
+            recordIdentifier: nil
+        )
+    }
+
+    /// A website wants to create a passkey in SecretDoor.
+    override func prepareInterface(forPasskeyRegistration registrationRequest: any ASCredentialRequest) {
+        guard let request = registrationRequest as? ASPasskeyCredentialRequest,
+              let identity = request.credentialIdentity as? ASPasskeyCredentialIdentity,
+              request.supportedAlgorithms.contains(.ES256) else {
+            extensionContext.cancelRequest(withError: Self.error(.failed))
+            return
+        }
+        var excluded = [Data]()
+        if #available(iOS 18.0, *) {
+            excluded = request.excludedCredentials?.map(\.credentialID) ?? []
+        }
+        model.startRegistration(.init(
+            rpId: identity.relyingPartyIdentifier,
+            userName: identity.userName,
+            userHandle: identity.userHandle,
+            clientDataHash: request.clientDataHash,
+            excluded: excluded
+        ))
+    }
+
     /// iOS asks for a login without showing anything. The vault key is never stored unprotected,
     /// so the vault has to be unlocked first.
     override func provideCredentialWithoutUserInteraction(for credentialRequest: any ASCredentialRequest) {
@@ -40,6 +101,20 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 
     /// The user tapped a SecretDoor login above the keyboard: unlock, then fill it.
     override func prepareInterfaceToProvideCredential(for credentialRequest: any ASCredentialRequest) {
+        if let request = credentialRequest as? ASPasskeyCredentialRequest,
+           let passkey = request.credentialIdentity as? ASPasskeyCredentialIdentity {
+            model.startPasskey(
+                .init(
+                    rpId: passkey.relyingPartyIdentifier,
+                    clientDataHash: request.clientDataHash,
+                    allowed: [],
+                    chosen: passkey.credentialID
+                ),
+                serviceIdentifiers: [],
+                recordIdentifier: passkey.recordIdentifier
+            )
+            return
+        }
         let identity = credentialRequest.credentialIdentity as? ASPasswordCredentialIdentity
         model.start(
             serviceIdentifiers: identity.map { [$0.serviceIdentifier] } ?? [],

@@ -205,8 +205,7 @@ nonisolated public struct LoginView: Hashable, Sendable {
     public var totp: String = ""
     public var uris: [LoginUriView] = []
     public var passwordRevisionDate: Date?
-    /// Number of passkeys stored with the login (kept, but not usable on iPhone yet).
-    public var passkeyCount = 0
+    public var passkeys: [PasskeyView] = []
 
     public init() {}
 }

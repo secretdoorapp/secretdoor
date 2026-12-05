@@ -14,8 +14,10 @@ final class AutoFillModel {
     private(set) var logins: [CipherView] = []
     private(set) var targets: [String] = []
     private(set) var isBiometricUnlockAvailable = false
-    /// A login waiting for the master password (re-prompt) before it is filled.
+    /// A login waiting for the master password (re-prompt) before it is used.
     var pendingReprompt: CipherView?
+    var errorMessage: String?
+    @ObservationIgnored private var afterReprompt: () -> Void = {}
 
     @ObservationIgnored private var userKey: SymmetricKey64?
     @ObservationIgnored private var unlockedWithMasterPassword = false
@@ -33,6 +35,29 @@ final class AutoFillModel {
     private(set) var saveRequest: SaveRequest?
     var isSaving: Bool { saveRequest != nil }
 
+    /// A website asking to sign in with a passkey.
+    struct PasskeyRequest {
+        var rpId: String
+        var clientDataHash: Data
+        /// The passkeys the website accepts; empty for any of its passkeys.
+        var allowed: [Data]
+        /// The one chosen above the keyboard, used right after unlocking.
+        var chosen: Data?
+    }
+
+    /// A website asking to create a passkey.
+    struct RegistrationRequest {
+        var rpId: String
+        var userName: String
+        var userHandle: Data
+        var clientDataHash: Data
+        /// Passkeys the website already knows: if the vault has one, no other is made.
+        var excluded: [Data]
+    }
+
+    private(set) var passkeyRequest: PasskeyRequest?
+    private(set) var registration: RegistrationRequest?
+
     /// The saved login for the same website and user name, if there is one.
     var existingLogin: CipherView? {
         guard let request = saveRequest else { return nil }
@@ -44,10 +69,13 @@ final class AutoFillModel {
 
     @ObservationIgnored var completeSave: () -> Void = {}
     @ObservationIgnored var complete: (ASPasswordCredential) -> Void = { _ in }
+    @ObservationIgnored var completePasskey: (ASPasskeyAssertionCredential) -> Void = { _ in }
+    @ObservationIgnored var completeRegistration: (ASPasskeyRegistrationCredential) -> Void = { _ in }
     @ObservationIgnored var cancel: () -> Void = {}
+    @ObservationIgnored var alreadyRegistered: () -> Void = {}
 
     /// The domain shown in the title ("Logins for example.com").
-    var targetHost: String? { targets.lazy.compactMap(UriMatcher.host(of:)).first }
+    var targetHost: String? { registration?.rpId ?? passkeyRequest?.rpId ?? targets.lazy.compactMap(UriMatcher.host(of:)).first }
 
     // MARK: Starting
 
@@ -63,6 +91,16 @@ final class AutoFillModel {
     func startSaving(serviceIdentifier: ASCredentialServiceIdentifier, username: String, password: String, title: String?) {
         saveRequest = SaveRequest(serviceIdentifier: serviceIdentifier.identifier, username: username, password: password, title: title)
         start(serviceIdentifiers: [serviceIdentifier], recordIdentifier: nil)
+    }
+
+    func startPasskey(_ request: PasskeyRequest, serviceIdentifiers: [ASCredentialServiceIdentifier], recordIdentifier: String?) {
+        passkeyRequest = request
+        start(serviceIdentifiers: serviceIdentifiers, recordIdentifier: recordIdentifier)
+    }
+
+    func startRegistration(_ request: RegistrationRequest) {
+        registration = request
+        start(serviceIdentifiers: [], recordIdentifier: nil)
     }
 
     func selectVault(_ meta: VaultMeta?) {
@@ -89,7 +127,9 @@ final class AutoFillModel {
         guard let meta else { throw VaultError.noVault }
         let reason = isSaving
             ? String(localized: "Unlock \(meta.displayName) to save a password")
-            : String(localized: "Unlock \(meta.displayName) to fill a password")
+            : registration != nil || passkeyRequest != nil
+                ? String(localized: "Unlock \(meta.displayName) to use a passkey")
+                : String(localized: "Unlock \(meta.displayName) to fill a password")
         let key = try await Task.detached(priority: .userInitiated) {
             try Keychain.readBiometricKey(userId: meta.userId, reason: reason)
         }.value
@@ -106,10 +146,122 @@ final class AutoFillModel {
             .filter { $0.type == .login && !$0.isDeleted && $0.archivedDate == nil && !$0.hasDecryptionErrors }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         phase = .unlocked
-        if let id = requestedCipherId, let login = logins.first(where: { $0.id == id }) {
+        if let registration {
+            if logins.contains(where: { login in
+                login.login.passkeys.contains { $0.rpId == registration.rpId && $0.credentialIdData.map(registration.excluded.contains) == true }
+            }) {
+                alreadyRegistered()
+            }
+        } else if let chosen = passkeyRequest?.chosen {
+            if let match = passkeyChoices.first(where: { $0.passkey.credentialIdData == chosen }) {
+                requestedCipherId = nil
+                select(match)
+            }
+        } else if passkeyRequest == nil, let id = requestedCipherId, let login = logins.first(where: { $0.id == id }) {
             requestedCipherId = nil
             select(login)
         }
+    }
+
+    // MARK: Passkeys
+
+    struct PasskeyChoice: Identifiable {
+        let login: CipherView
+        let passkey: PasskeyView
+        var id: String { "\(login.id)|\(passkey.credentialId)" }
+    }
+
+    /// The saved passkeys the asking website accepts.
+    var passkeyChoices: [PasskeyChoice] {
+        guard let request = passkeyRequest else { return [] }
+        return logins.flatMap { login in
+            login.login.passkeys
+                .filter { passkey in
+                    passkey.rpId == request.rpId
+                        && (request.allowed.isEmpty || passkey.credentialIdData.map(request.allowed.contains) == true)
+                }
+                .map { PasskeyChoice(login: login, passkey: $0) }
+        }
+    }
+
+    func select(_ choice: PasskeyChoice) {
+        verifyingReprompt(choice.login) { [weak self] in self?.sign(choice) }
+    }
+
+    private func sign(_ choice: PasskeyChoice) {
+        guard let request = passkeyRequest, let credentialId = choice.passkey.credentialIdData else { return }
+        do {
+            let assertion = try choice.passkey.sign(clientDataHash: request.clientDataHash)
+            if let updated = assertion.updated {
+                var view = choice.login
+                view.login.passkeys = view.login.passkeys.map { $0.credentialId == updated.credentialId ? updated : $0 }
+                try store(view, isNew: false)
+            }
+            completePasskey(ASPasskeyAssertionCredential(
+                userHandle: choice.passkey.userHandleData ?? Data(),
+                relyingParty: request.rpId,
+                signature: assertion.signature,
+                clientDataHash: request.clientDataHash,
+                authenticatorData: assertion.authenticatorData,
+                credentialID: credentialId
+            ))
+        } catch {
+            errorMessage = String(localized: "This passkey could not be used.")
+        }
+    }
+
+    /// Logins of the website, offered as a home for a new passkey.
+    var registrationCandidates: [CipherView] {
+        guard let registration else { return [] }
+        return logins.filter { login in
+            login.login.passkeys.contains { $0.rpId == registration.rpId }
+                || UriMatcher.matches(login.login, target: "https://" + registration.rpId)
+        }
+    }
+
+    /// Makes the passkey and saves it, in `existing` (replacing its passkey) or in a new login.
+    func register(in existing: CipherView?) {
+        if let existing {
+            verifyingReprompt(existing) { [weak self] in self?.saveRegistration(in: existing) }
+        } else {
+            saveRegistration(in: nil)
+        }
+    }
+
+    private func saveRegistration(in existing: CipherView?) {
+        guard let request = registration else { return }
+        let made = PasskeyView.register(rpId: request.rpId, userName: request.userName, userHandle: request.userHandle)
+        var view = existing ?? CipherView(type: .login)
+        if existing == nil {
+            view.name = request.rpId
+            view.login.username = request.userName
+            view.login.uris = [LoginUriView(uri: "https://" + request.rpId)]
+        }
+        view.login.passkeys = [made.passkey]
+        do {
+            try store(view, isNew: existing == nil)
+            completeRegistration(ASPasskeyRegistrationCredential(
+                relyingParty: request.rpId,
+                clientDataHash: request.clientDataHash,
+                credentialID: made.credentialId,
+                attestationObject: made.attestationObject
+            ))
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    /// Writes a new or changed login to the vault and updates the suggestions above the keyboard.
+    private func store(_ view: CipherView, isNew: Bool) throws {
+        guard let meta, let userKey else { throw VaultError.noVault }
+        var records = try storage.records(userId: meta.userId)
+        if !isNew, let index = records.ciphers.firstIndex(where: { $0["id"]?.stringValue == view.id }) {
+            records.ciphers[index] = try CipherCrypto.encrypt(view, original: records.ciphers[index], userKey: userKey)
+        } else {
+            records.ciphers.append(try CipherCrypto.encrypt(view, original: nil, userKey: userKey))
+        }
+        try storage.saveCiphers(records.ciphers, userId: meta.userId)
+        AutoFillIdentities.update(userId: meta.userId, ciphers: records.ciphers.compactMap { CipherCrypto.decrypt($0, userKey: userKey) })
     }
 
     // MARK: Choosing a login
@@ -123,23 +275,29 @@ final class AutoFillModel {
     }
 
     func select(_ login: CipherView) {
+        verifyingReprompt(login) { [weak self] in self?.fill(login) }
+    }
+
+    /// Runs `action`, asking for the master password first if the item is protected.
+    private func verifyingReprompt(_ login: CipherView, then action: @escaping () -> Void) {
         if login.reprompt && !unlockedWithMasterPassword {
+            afterReprompt = action
             pendingReprompt = login
         } else {
-            fill(login)
+            action()
         }
     }
 
-    /// Checks the master password for a re-prompt item and fills it.
+    /// Checks the master password for a re-prompt item and carries on.
     func confirmReprompt(masterPassword: String) async -> Bool {
-        guard let login = pendingReprompt, let meta else { return false }
+        guard pendingReprompt != nil, let meta else { return false }
         let storage = storage
         let key = try? await Task.detached(priority: .userInitiated) {
             try storage.unlock(userId: meta.userId, masterPassword: masterPassword)
         }.value
         guard key != nil, key == userKey else { return false }
         pendingReprompt = nil
-        fill(login)
+        afterReprompt()
         return true
     }
 

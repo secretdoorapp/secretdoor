@@ -16,7 +16,9 @@ struct AutoFillRootView: View {
                 case .locked:
                     AutoFillUnlockView()
                 case .unlocked:
-                    if model.isSaving {
+                    if model.registration != nil {
+                        AutoFillRegistrationView()
+                    } else if model.isSaving {
                         AutoFillSaveView()
                     } else {
                         AutoFillListView()
@@ -28,6 +30,7 @@ struct AutoFillRootView: View {
                     Button("Cancel") { model.cancel() }
                 }
             }
+            .modifier(RepromptAlerts())
         }
     }
 }
@@ -51,7 +54,10 @@ private struct AutoFillUnlockView: View {
                     .padding(.top, 24)
                     .accessibilityHidden(true)
                 VStack(spacing: 4) {
-                    Text(model.isSaving ? "Unlock to save a password" : "Unlock to fill a password").font(.title3.bold())
+                    Text(model.isSaving ? "Unlock to save a password"
+                         : model.registration != nil ? "Unlock to save a passkey"
+                         : model.passkeyRequest != nil ? "Unlock to use a passkey"
+                         : "Unlock to fill a password").font(.title3.bold())
                     if let host = model.targetHost {
                         Text(host).foregroundStyle(.secondary)
                     }
@@ -157,15 +163,32 @@ private struct AutoFillUnlockView: View {
 private struct AutoFillListView: View {
     @Environment(AutoFillModel.self) private var model
     @State private var search = ""
-    @State private var repromptPassword = ""
-    @State private var isRepromptWrong = false
 
     var body: some View {
-        @Bindable var model = model
         let suggestions = model.suggestions
         let query = search.lowercased()
         let others = model.logins.filter { query.isEmpty || $0.searchText.contains(query) }
+        let passkeys = model.passkeyChoices
         List {
+            if search.isEmpty && !passkeys.isEmpty {
+                Section("Passkeys") {
+                    ForEach(passkeys) { choice in
+                        Button {
+                            model.select(choice)
+                        } label: {
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(choice.login.name).foregroundStyle(.primary).lineLimit(1)
+                                    Text(choice.passkey.userName ?? choice.passkey.rpId)
+                                        .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                            } icon: {
+                                Image(systemName: "person.badge.key")
+                            }
+                        }
+                    }
+                }
+            }
             if search.isEmpty {
                 Section {
                     if suggestions.isEmpty {
@@ -196,23 +219,6 @@ private struct AutoFillListView: View {
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search logins")
         .navigationTitle(model.meta.map(\.displayName) ?? "SecretDoor")
         .navigationBarTitleDisplayMode(.inline)
-        .alert(
-            "Master password re-prompt",
-            isPresented: Binding(get: { model.pendingReprompt != nil }, set: { if !$0 { model.pendingReprompt = nil } })
-        ) {
-            SecureField("Master password", text: $repromptPassword)
-            Button("Fill") {
-                let password = repromptPassword
-                repromptPassword = ""
-                Task { isRepromptWrong = !(await model.confirmReprompt(masterPassword: password)) }
-            }
-            Button("Cancel", role: .cancel) { repromptPassword = "" }
-        } message: {
-            Text("This login is protected. Enter your master password to fill it.")
-        }
-        .alert("Invalid master password", isPresented: $isRepromptWrong) {
-            Button("OK", role: .cancel) {}
-        }
     }
 }
 
@@ -325,6 +331,91 @@ private struct AutoFillSaveView: View {
             )
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+}
+
+/// The master password prompt for protected items, and errors.
+private struct RepromptAlerts: ViewModifier {
+    @Environment(AutoFillModel.self) private var model
+    @State private var password = ""
+    @State private var isWrong = false
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                "Master password re-prompt",
+                isPresented: Binding(get: { model.pendingReprompt != nil }, set: { if !$0 { model.pendingReprompt = nil } })
+            ) {
+                SecureField("Master password", text: $password)
+                Button("Continue") {
+                    let entered = password
+                    password = ""
+                    Task { isWrong = !(await model.confirmReprompt(masterPassword: entered)) }
+                }
+                Button("Cancel", role: .cancel) { password = "" }
+            } message: {
+                Text("This login is protected. Enter your master password to use it.")
+            }
+            .alert("Invalid master password", isPresented: $isWrong) {
+                Button("OK", role: .cancel) {}
+            }
+            .alert(
+                "Something went wrong",
+                isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(model.errorMessage ?? "")
+            }
+    }
+}
+
+/// Asks where to save the passkey a website wants to create.
+private struct AutoFillRegistrationView: View {
+    @Environment(AutoFillModel.self) private var model
+    @State private var replacing: CipherView?
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent("Website", value: model.registration?.rpId ?? "")
+                LabeledContent("Username", value: model.registration?.userName ?? "")
+            }
+            Section {
+                Button {
+                    model.register(in: nil)
+                } label: {
+                    Label("Save passkey as new login", systemImage: "plus")
+                }
+            }
+            if !model.registrationCandidates.isEmpty {
+                Section("Add to an existing login") {
+                    ForEach(model.registrationCandidates) { login in
+                        Button {
+                            if login.login.passkeys.isEmpty { model.register(in: login) } else { replacing = login }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(login.name).foregroundStyle(.primary)
+                                if !login.login.username.isEmpty {
+                                    Text(login.login.username).font(.subheadline).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Save passkey")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert("Overwrite passkey?", isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } })) {
+            Button("Overwrite", role: .destructive) {
+                if let replacing { model.register(in: replacing) }
+                replacing = nil
+            }
+            Button("Cancel", role: .cancel) { replacing = nil }
+        } message: {
+            Text("This login already has a passkey.")
         }
     }
 }

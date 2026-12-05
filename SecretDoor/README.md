@@ -14,7 +14,7 @@ be restored on the other.
   hidden in the app switcher.
 - Logins (usernames, passwords, websites, authenticator keys with live TOTP codes), cards,
   identities, secure notes, SSH keys, bank accounts, driver's licenses and passports; custom
-  fields, favorites, folders, trash, password history, master password re-prompt and encrypted
+  fields, favorites, folders, archive, trash, password history, master password re-prompt and encrypted
   attachments.
 - Search; password, passphrase (EFF long wordlist) and username generator with history.
 - Optional data breach check (Have I Been Pwned), on a login or for a new master password. Only the
@@ -30,9 +30,13 @@ be restored on the other.
   master password re-prompt, optional copying of the verification code, and optional
   suggestions above the keyboard (iOS gets usernames and websites of the unlocked vault, never
   passwords). Turn it on in Settings > General > AutoFill & Passwords.
+- Passkeys: websites and apps can save a passkey in SecretDoor (as a new login or on an existing
+  one) and sign in with it, through the same AutoFill extension. They are stored in the same format
+  as on Android, so they move with backups.
+- The languages of the Android app (Settings > Appearance > Language), applied the next time the
+  app starts. Texts without an Android translation are in English.
 
-Not yet on iPhone: passkeys (passkeys stored by the Android app are kept) and import from other
-password managers.
+Not yet on iPhone: import from other password managers.
 
 ## Building
 
@@ -44,6 +48,15 @@ a shared Keychain group and the AutoFill credential provider capability
 
 The Debug configuration is built with optimization (`-O`) because the Argon2id key derivation is
 far too slow without it (several seconds instead of about half a second).
+
+## Translations
+
+`Shared/Localizable.xcstrings` is generated from the Android app's translations; do not edit it by
+hand. After adding or changing texts, build the app and run:
+
+```sh
+scripts/generate_localizations.py <derived data folder>
+```
 
 ## Code layout
 
@@ -57,8 +70,8 @@ far too slow without it (several seconds instead of about half a second).
   - `Backup`: the `.secretdoor` file format (header, AES-256-GCM chunks in the STREAM
     construction), the same as `VaultBackupManagerImpl.kt` and `BackupCrypto.kt`.
   - `Vault`: item models, item encryption/decryption, vault files on the device, restore,
-    merge and website matching for AutoFill.
-  - `Tools`: TOTP and the generator.
+    merge, passkeys and website matching for AutoFill.
+  - `Tools`: TOTP, the generator and the breach check.
 - `Shared/Platform`: Keychain (Face ID key, automatic backup key), the shared App Group
   container and settings, AutoFill suggestions.
 - `SecretDoor/App`: app state and automatic backups.

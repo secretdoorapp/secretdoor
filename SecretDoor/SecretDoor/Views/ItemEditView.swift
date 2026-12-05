@@ -16,6 +16,7 @@ struct ItemEditView: View {
     @State private var error: String?
     @State private var showsGenerator = false
     @State private var showsUsernameGenerator = false
+    @State private var showsNewFolder = false
     @State private var pendingAttachments: [PendingAttachment] = []
     @State private var isPickingAttachment = false
     @State private var removedAttachmentIds: Set<String> = []
@@ -37,6 +38,11 @@ struct ItemEditView: View {
                     ForEach(session.folders) { folder in
                         Text(folder.name).tag(Optional(folder.id))
                     }
+                }
+                Button {
+                    showsNewFolder = true
+                } label: {
+                    Label("Add folder", systemImage: "folder.badge.plus")
                 }
                 Toggle("Favorite", isOn: $cipher.isFavorite)
                 Toggle("Master password re-prompt", isOn: $cipher.reprompt)
@@ -103,6 +109,7 @@ struct ItemEditView: View {
             }
         }
         .errorAlert($error)
+        .newFolderAlert(isPresented: $showsNewFolder) { cipher.folderId = $0.id }
     }
 
     /// Files already attached to the item; removing one takes effect when the item is saved.
@@ -194,6 +201,16 @@ struct ItemEditView: View {
                 Text("This is not a valid authenticator key.")
                     .font(.footnote)
                     .foregroundStyle(.red)
+            }
+        }
+        if !cipher.login.passkeys.isEmpty {
+            Section {
+                ForEach(cipher.login.passkeys) { PasskeyRow(passkey: $0) }
+                    .onDelete { cipher.login.passkeys.remove(atOffsets: $0) }
+            } header: {
+                Text("Passkey")
+            } footer: {
+                Text("Swipe left to remove a passkey. The website will then no longer accept it from SecretDoor.")
             }
         }
         Section {

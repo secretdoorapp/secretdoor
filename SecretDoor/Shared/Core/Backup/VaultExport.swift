@@ -100,6 +100,23 @@ nonisolated public enum VaultExport {
                 "username": nullIfEmpty(cipher.login.username),
                 "password": nullIfEmpty(cipher.login.password),
                 "totp": nullIfEmpty(cipher.login.totp),
+                "fido2Credentials": cipher.login.passkeys.map { passkey -> [String: Any] in
+                    [
+                        "credentialId": passkey.credentialId,
+                        "keyType": passkey.keyType,
+                        "keyAlgorithm": passkey.keyAlgorithm,
+                        "keyCurve": passkey.keyCurve,
+                        "keyValue": passkey.keyValue,
+                        "rpId": passkey.rpId,
+                        "rpName": null(passkey.rpName),
+                        "userHandle": null(passkey.userHandle),
+                        "userName": null(passkey.userName),
+                        "userDisplayName": null(passkey.userDisplayName),
+                        "counter": passkey.counter,
+                        "discoverable": passkey.discoverable,
+                        "creationDate": timestamp(passkey.creationDate),
+                    ]
+                },
             ] as [String: Any]
         case .secureNote:
             object["secureNote"] = ["type": 0]

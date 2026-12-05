@@ -24,8 +24,18 @@ nonisolated enum AutoFillIdentities {
                 store.removeAllCredentialIdentities(nil)
                 return
             }
-            var identities = [ASPasswordCredentialIdentity]()
+            var identities = [any ASCredentialIdentity]()
             for cipher in ciphers where cipher.type == .login && !cipher.isDeleted && cipher.archivedDate == nil {
+                for passkey in cipher.login.passkeys {
+                    guard let credentialId = passkey.credentialIdData, let userHandle = passkey.userHandleData else { continue }
+                    identities.append(ASPasskeyCredentialIdentity(
+                        relyingPartyIdentifier: passkey.rpId,
+                        userName: passkey.userName ?? cipher.name,
+                        credentialID: credentialId,
+                        userHandle: userHandle,
+                        recordIdentifier: recordIdentifier(userId: userId, cipherId: cipher.id)
+                    ))
+                }
                 guard !cipher.login.username.isEmpty || !cipher.login.password.isEmpty else { continue }
                 var seen = Set<String>()
                 for uri in cipher.login.uris where (uri.match ?? SharedContainer.defaultUriMatch) != .never {
@@ -43,7 +53,7 @@ nonisolated enum AutoFillIdentities {
                     ))
                 }
             }
-            store.replaceCredentialIdentities(with: identities) { _, error in
+            store.replaceCredentialIdentities(identities) { _, error in
                 if let error { NSLog("SecretDoor: updating AutoFill suggestions failed: \(error)") }
             }
         }

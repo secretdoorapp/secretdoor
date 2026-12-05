@@ -6,6 +6,7 @@ enum ItemFilter: Hashable {
     case folder(String?)
     case favorites
     case verificationCodes
+    case archive
     case trash
 
     var title: String {
@@ -15,17 +16,20 @@ enum ItemFilter: Hashable {
         case .folder: return String(localized: "Folder")
         case .favorites: return String(localized: "Favorites")
         case .verificationCodes: return String(localized: "Verification codes")
+        case .archive: return String(localized: "Archive")
         case .trash: return String(localized: "Trash")
         }
     }
 
     func matches(_ cipher: CipherView) -> Bool {
+        let isActive = !cipher.isDeleted && cipher.archivedDate == nil
         switch self {
         case .trash: return cipher.isDeleted
-        case let .type(type): return !cipher.isDeleted && cipher.type == type
-        case let .folder(id): return !cipher.isDeleted && cipher.folderId == id
-        case .favorites: return !cipher.isDeleted && cipher.isFavorite
-        case .verificationCodes: return !cipher.isDeleted && cipher.type == .login && !cipher.login.totp.isEmpty
+        case .archive: return !cipher.isDeleted && cipher.archivedDate != nil
+        case let .type(type): return isActive && cipher.type == type
+        case let .folder(id): return isActive && cipher.folderId == id
+        case .favorites: return isActive && cipher.isFavorite
+        case .verificationCodes: return isActive && cipher.type == .login && !cipher.login.totp.isEmpty
         }
     }
 }
@@ -40,12 +44,13 @@ struct VaultHomeView: View {
     @Environment(VaultSession.self) private var session
     @State private var search = ""
     @State private var newItemType: CipherType?
+    @State private var showsNewFolder = false
     @State private var path: [VaultRoute] = []
 
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if session.ciphers.isEmpty {
+                if session.ciphers.isEmpty && session.folders.isEmpty {
                     emptyVault
                 } else {
                     List {
@@ -100,24 +105,36 @@ struct VaultHomeView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        ForEach(CipherType.displayOrder) { type in
-                            Button {
-                                newItemType = type
-                            } label: {
-                                Label(type.title, systemImage: type.systemImage)
-                            }
-                        }
+                        addMenuItems
                     } label: {
                         Label("Add item", systemImage: "plus")
                     }
                 }
             }
+            .newFolderAlert(isPresented: $showsNewFolder)
             .sheet(item: $newItemType) { type in
                 NavigationStack {
                     ItemEditView(cipher: newCipher(type: type), isNew: true)
                 }
                 .environment(session)
             }
+        }
+    }
+
+    /// What the "+" menus offer (the same as on Android).
+    @ViewBuilder private var addMenuItems: some View {
+        ForEach(CipherType.displayOrder) { type in
+            Button {
+                newItemType = type
+            } label: {
+                Label(type.title, systemImage: type.systemImage)
+            }
+        }
+        Divider()
+        Button {
+            showsNewFolder = true
+        } label: {
+            Label("Folder", systemImage: "folder.badge.plus")
         }
     }
 
@@ -138,13 +155,7 @@ struct VaultHomeView: View {
                     .foregroundStyle(.secondary)
             }
             Menu {
-                ForEach(CipherType.displayOrder) { type in
-                    Button {
-                        newItemType = type
-                    } label: {
-                        Label(type.title, systemImage: type.systemImage)
-                    }
-                }
+                addMenuItems
             } label: {
                 Label("Add item", systemImage: "plus")
                     .frame(maxWidth: 280)
@@ -202,7 +213,10 @@ struct VaultHomeView: View {
                 }
             }
         }
-        Section {
+        Section("Hidden items") {
+            NavigationLink(value: VaultRoute.list(.archive)) {
+                CountRow(title: String(localized: "Archive"), systemImage: "archivebox", count: session.archived.count)
+            }
             NavigationLink(value: VaultRoute.list(.trash)) {
                 CountRow(title: String(localized: "Trash"), systemImage: "trash", count: session.trash.count)
             }
@@ -295,7 +309,14 @@ struct ItemListView: View {
         .overlay {
             if items.isEmpty {
                 if search.isEmpty {
-                    ContentUnavailableView(filter == .trash ? "Trash is empty" : "No items", systemImage: filter == .trash ? "trash" : "tray")
+                    switch filter {
+                    case .trash:
+                        ContentUnavailableView("Trash is empty", systemImage: "trash")
+                    case .archive:
+                        ContentUnavailableView("Archive is empty", systemImage: "archivebox", description: Text("Fill your archive with items you don\u{2019}t want to see in search results and autofill suggestions but might need someday."))
+                    default:
+                        ContentUnavailableView("No items", systemImage: "tray")
+                    }
                 } else {
                     ContentUnavailableView.search(text: search)
                 }

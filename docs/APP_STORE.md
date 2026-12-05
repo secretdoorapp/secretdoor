@@ -27,11 +27,12 @@ STORE MORE THAN PASSWORDS
 • Logins, cards, identities, secure notes and SSH keys
 • Bank accounts, driver's licenses and passports
 • Built-in authenticator codes (TOTP) for two-step verification
-• Folders, favorites, search and file attachments, with previews of pictures and PDFs
+• Folders, favorites, archive, search and file attachments, with previews of pictures and PDFs
 • Several vaults on one phone, each with its own master password
 
 FILL IT IN FOR YOU
 • AutoFill in Safari and other apps
+• Save passkeys and sign in with them
 • Password, passphrase and username generator
 • Optional check of whether a password has appeared in known data breaches
 
@@ -46,14 +47,17 @@ PRIVATE BY DESIGN
 • The screen is hidden in the app switcher, and optionally while it is being recorded
 • The app uses the network only when you ask it to check a password for data breaches
 
+IN YOUR LANGUAGE
+• The same choice of languages as SecretDoor for Android (some texts are still in English)
+
 SecretDoor is based on the open source Bitwarden app and is not affiliated with or endorsed by Bitwarden Inc.
 
-## What's new (1.0.3)
-• Check whether a password has appeared in known data breaches, on a login or when creating a vault
-• Advice on what makes a master password strong
-• Username generator and generator history
-• Default website match detection for AutoFill, and a list of websites to block
-• Clearer settings and wording
+## What's new (1.1.0)
+• Passkeys: save them and sign in to websites and apps
+• Archive items you want to keep out of search and AutoFill
+• Create folders from the vault screen or while editing an item
+• Choose the app's language
+• Check whether a password has appeared in known data breaches
 
 ## URLs
 - Support URL: https://secretdoor.fyi
@@ -81,7 +85,11 @@ Been Pwned. That cannot identify the password or the user.
   "+" button. AutoFill is turned on in Settings > General > AutoFill & Passwords > SecretDoor.
   Face ID and PIN unlock are optional and are turned on in Settings > Account security. The app
   is free software (GPLv3) with an App Store distribution permission (see LICENSE).
-  New in 1.0.3: an optional data breach check. Open a login and tap "Check password for data
+  New in 1.1.0: passkeys, through the AutoFill extension. With SecretDoor turned on under
+  AutoFill & Passwords, create a passkey on a test site such as https://webauthn.io, choose
+  SecretDoor, unlock and tap "Save passkey as new login"; then sign in on the same site. Also new:
+  archive (item screen, "More" menu) and a language choice in Settings > Appearance.
+  Optional data breach check: Open a login and tap "Check password for data
   breaches"; the same button is on the screen for creating a vault. Only
   the first 5 characters of the password's SHA-1 hash are sent to api.pwnedpasswords.com (Have I
   Been Pwned), and the comparison happens on the device. Nothing is sent unless the user asks.

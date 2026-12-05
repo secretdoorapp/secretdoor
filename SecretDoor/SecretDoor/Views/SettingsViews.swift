@@ -299,10 +299,21 @@ struct ExportVaultView: View {
 
 struct AppearanceView: View {
     @Environment(AppModel.self) private var model
+    @State private var language = AppLanguage.selected
+    @State private var showsRestartNotice = false
 
     var body: some View {
         @Bindable var model = model
         Form {
+            Section {
+                Picker("Language", selection: $language) {
+                    Text("Default (System)").tag("")
+                    ForEach(AppLanguage.all, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
+                }
+                .pickerStyle(.navigationLink)
+            } footer: {
+                Text("Change the language used within the application")
+            }
             Section {
                 Picker("Theme", selection: $model.theme) {
                     ForEach(AppTheme.allCases) { Text($0.title).tag($0) }
@@ -312,6 +323,16 @@ struct AppearanceView: View {
             }
         }
         .navigationTitle("Appearance")
+        .onChange(of: language) { _, code in
+            guard code != AppLanguage.selected else { return }
+            AppLanguage.select(code)
+            showsRestartNotice = true
+        }
+        .alert("Language", isPresented: $showsRestartNotice) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Close SecretDoor and open it again to use the new language.")
+        }
     }
 }
 

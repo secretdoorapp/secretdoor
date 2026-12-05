@@ -249,3 +249,39 @@ struct TypeIcon: View {
         .accessibilityHidden(true)
     }
 }
+
+/// Asks for a name and creates a folder, from the "+" menu or while editing an item.
+private struct NewFolderAlert: ViewModifier {
+    @Environment(VaultSession.self) private var session
+    @Binding var isPresented: Bool
+    let onCreate: (FolderView) -> Void
+    @State private var name = ""
+    @State private var error: String?
+
+    func body(content: Content) -> some View {
+        content
+            .alert("New folder", isPresented: $isPresented) {
+                TextField("Name", text: $name)
+                Button("Save") {
+                    let trimmed = name.trimmingCharacters(in: .whitespaces)
+                    name = ""
+                    guard !trimmed.isEmpty else { return }
+                    let folder = FolderView(name: trimmed)
+                    do {
+                        try session.saveFolder(folder)
+                        onCreate(folder)
+                    } catch {
+                        self.error = error.displayMessage
+                    }
+                }
+                Button("Cancel", role: .cancel) { name = "" }
+            }
+            .errorAlert($error)
+    }
+}
+
+extension View {
+    func newFolderAlert(isPresented: Binding<Bool>, onCreate: @escaping (FolderView) -> Void = { _ in }) -> some View {
+        modifier(NewFolderAlert(isPresented: isPresented, onCreate: onCreate))
+    }
+}

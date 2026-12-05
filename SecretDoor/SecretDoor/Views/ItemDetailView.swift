@@ -13,6 +13,7 @@ struct ItemDetailView: View {
     @State private var isRepromptPassed = false
     @State private var error: String?
     @State private var showsDeleteConfirmation = false
+    @State private var showsArchiveConfirmation = false
     @State private var isPickingAttachment = false
     @State private var previewURL: URL?
     @State private var attachmentToDelete: AttachmentView?
@@ -51,6 +52,11 @@ struct ItemDetailView: View {
                         .buttonStyle(.borderless)
                         .accessibilityLabel(cipher.isFavorite ? Text("Remove from favorites") : Text("Add to favorites"))
                     }
+                }
+                if cipher.archivedDate != nil && !cipher.isDeleted {
+                    Label("This item is archived.", systemImage: "archivebox")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
                 if cipher.hasDecryptionErrors {
                     Label("Parts of this item could not be decrypted. Editing is disabled to protect the original.", systemImage: "exclamationmark.triangle")
@@ -142,11 +148,40 @@ struct ItemDetailView: View {
                     Button("Edit") { isEditing = true }
                         .disabled(cipher.hasDecryptionErrors)
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        if cipher.archivedDate == nil {
+                            Button {
+                                showsArchiveConfirmation = true
+                            } label: {
+                                Label("Archive", systemImage: "archivebox")
+                            }
+                        } else {
+                            Button {
+                                perform { try session.setArchived(cipher, false) }
+                            } label: {
+                                Label("Unarchive", systemImage: "tray.and.arrow.up")
+                            }
+                        }
+                    } label: {
+                        Label("More", systemImage: "ellipsis.circle")
+                    }
+                    .disabled(cipher.hasDecryptionErrors)
+                }
             }
         }
         .sheet(isPresented: $isEditing) {
             NavigationStack { ItemEditView(cipher: cipher, isNew: false) }
                 .environment(session)
+        }
+        .alert("Archive item", isPresented: $showsArchiveConfirmation) {
+            Button("Archive") {
+                perform { try session.setArchived(cipher, true) }
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Once archived, this item will be excluded from search results and autofill suggestions.")
         }
         .confirmationDialog("Delete this item permanently? This cannot be undone.", isPresented: $showsDeleteConfirmation, titleVisibility: .visible) {
             Button("Delete permanently", role: .destructive) {
@@ -218,10 +253,9 @@ struct ItemDetailView: View {
                 }
             }
         }
-        if login.passkeyCount > 0 {
-            Section {
-                Label("This login has a passkey. Passkeys made on Android are kept, but cannot be used on iPhone yet.", systemImage: "person.badge.key")
-                    .font(.footnote)
+        if !login.passkeys.isEmpty {
+            Section("Passkey") {
+                ForEach(login.passkeys) { PasskeyRow(passkey: $0) }
             }
         }
     }
@@ -274,6 +308,27 @@ struct ItemDetailView: View {
 
     private func perform(_ action: () throws -> Void) {
         do { try action() } catch { self.error = error.displayMessage }
+    }
+}
+
+/// The website, user and creation date of a passkey.
+struct PasskeyRow: View {
+    let passkey: PasskeyView
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(passkey.rpId)
+                if let user = passkey.userName, !user.isEmpty {
+                    Text(user).font(.subheadline).foregroundStyle(.secondary)
+                }
+                Text("Created \(passkey.creationDate.formatted(date: .abbreviated, time: .shortened))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: "person.badge.key")
+        }
     }
 }
 

@@ -2,7 +2,7 @@ import Foundation
 
 /// A JSON value that keeps everything it was decoded from, so records written by the Android app
 /// (with fields this app does not know about) can be stored and written back unchanged.
-nonisolated public enum JSONValue: Codable, Equatable, Sendable {
+nonisolated public enum JSONValue: Codable, Hashable, Sendable {
     case null
     case bool(Bool)
     case number(Double)

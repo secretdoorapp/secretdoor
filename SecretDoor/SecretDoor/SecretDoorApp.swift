@@ -14,6 +14,7 @@ struct SecretDoorApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        AppLanguage.publish()
         // Decrypted attachments are only ever written to temporary folders; remove leftovers.
         let temporary = FileManager.default.temporaryDirectory
         for name in (try? FileManager.default.contentsOfDirectory(atPath: temporary.path)) ?? [] where name.hasPrefix("attachments-") {
