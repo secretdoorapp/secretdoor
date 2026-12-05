@@ -675,7 +675,6 @@ Czy chcesz przełączyć się na to konto?</string>
     <string name="weak">Słabe</string>
     <string name="good">Dobre</string>
     <string name="strong">Silne</string>
-    <string name="check_known_data_breaches_for_this_password">Sprawdź hasło w znanych wyciekach danych</string>
     <string name="exposed_master_password">Hasło główne zostało ujawnione</string>
     <string name="password_found_in_a_data_breach_alert_description">Hasło zostało ujawnione w wycieku danych. Użyj unikalnego hasła, aby chronić konto. Czy na pewno chcesz użyć ujawnionego hasła?</string>
     <string name="weak_and_exposed_master_password">Hasło główne jest słabe i ujawnione</string>

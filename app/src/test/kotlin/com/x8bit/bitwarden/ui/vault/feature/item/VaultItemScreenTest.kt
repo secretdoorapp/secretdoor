@@ -2304,7 +2304,7 @@ class VaultItemScreenTest : BitwardenComposeTest() {
     @Test
     fun `in login state, uris should be displayed according to state`() {
         mutableStateFlow.update { it.copy(viewState = DEFAULT_LOGIN_VIEW_STATE) }
-        composeTestRule.onNodeWithTextAfterScroll("Autofill Options").assertIsDisplayed()
+        composeTestRule.onNodeWithTextAfterScroll("Autofill options").assertIsDisplayed()
         composeTestRule.onNodeWithTextAfterScroll("Website (URI)").assertIsDisplayed()
         composeTestRule.onNodeWithTextAfterScroll("www.example.com").assertIsDisplayed()
 
@@ -2312,7 +2312,7 @@ class VaultItemScreenTest : BitwardenComposeTest() {
             updateLoginType(currentState) { copy(uris = emptyList()) }
         }
 
-        composeTestRule.assertScrollableNodeDoesNotExist("Autofill Options")
+        composeTestRule.assertScrollableNodeDoesNotExist("Autofill options")
         composeTestRule.assertScrollableNodeDoesNotExist("Website (URI)")
         composeTestRule.assertScrollableNodeDoesNotExist("www.example.com")
     }

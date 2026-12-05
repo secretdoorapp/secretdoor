@@ -668,7 +668,6 @@
     <string name="weak">ದುರ್ಬಲ</string>
     <string name="good">ಉತ್ತಮ</string>
     <string name="strong">ಬಲವಾದ</string>
-    <string name="check_known_data_breaches_for_this_password">ಈ ಪಾಸ್ವರ್ಡ್ಗಾಗಿ ತಿಳಿದಿರುವ ಡೇಟಾ ಉಲ್ಲಂಘನೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ</string>
     <string name="exposed_master_password">ಬಹಿರಂಗವಾದ ಮಾಸ್ಟರ್ ಪಾಸ್ವರ್ಡ್</string>
     <string name="password_found_in_a_data_breach_alert_description">ಡೇಟಾ ಉಲ್ಲಂಘನೆಯಲ್ಲಿ ಪಾಸ್ವರ್ಡ್ ಕಂಡುಬಂದಿದೆ. ನಿಮ್ಮ ಖಾತೆಯನ್ನು ರಕ್ಷಿಸಲು ಅನನ್ಯ ಪಾಸ್ವರ್ಡ್ ಬಳಸಿ. ನೀವು ಬಹಿರಂಗವಾದ ಪಾಸ್ವರ್ಡ್ ಬಳಸಲು ಖಚಿತವಾಗಿದ್ದೀರಾ?</string>
     <string name="weak_and_exposed_master_password">ದುರ್ಬಲ ಮತ್ತು ಬಹಿರಂಗವಾದ ಮಾಸ್ಟರ್ ಪಾಸ್ವರ್ಡ್</string>

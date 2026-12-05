@@ -667,7 +667,6 @@ Bu hesaba geçmek ister misiniz?</string>
     <string name="weak">Zayıf</string>
     <string name="good">İyi</string>
     <string name="strong">Güçlü</string>
-    <string name="check_known_data_breaches_for_this_password">Bilinen veri ihlallerinde bu parolayı kontrol et</string>
     <string name="exposed_master_password">Açığa Çıkmış Ana Parola</string>
     <string name="password_found_in_a_data_breach_alert_description">Bu parola bir veri ihlalinde tespit edildi. Hesabınızı korumak için aynı parolayı farklı yerlerde kullanmayın. Bu parolayı kullanmak istediğinizden emin misiniz?</string>
     <string name="weak_and_exposed_master_password">Zayıf ve Açığa Çıkmış Ana Parola</string>

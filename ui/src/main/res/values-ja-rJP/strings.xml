@@ -664,7 +664,6 @@
     <string name="weak">脆弱</string>
     <string name="good">良好</string>
     <string name="strong">強力</string>
-    <string name="check_known_data_breaches_for_this_password">このパスワードの既知のデータ流出を確認</string>
     <string name="exposed_master_password">流出したマスターパスワード</string>
     <string name="password_found_in_a_data_breach_alert_description">入力したパスワードはデータ流出結果で見つかりました。アカウントを保護するためには一意のパスワードを使用してください。流出済みのパスワードを本当に使用しますか？</string>
     <string name="weak_and_exposed_master_password">脆弱で流出済みのマスターパスワード</string>

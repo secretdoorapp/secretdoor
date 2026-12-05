@@ -12,12 +12,12 @@ import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistra
 @Suppress("LongParameterList")
 class CompleteRegistrationHandler(
     val onDismissErrorDialog: () -> Unit,
-    val onContinueWithBreachedPasswordClick: () -> Unit,
+    val onContinueWithRiskyPasswordClick: () -> Unit,
     val onBackClick: () -> Unit,
     val onPasswordInputChange: (String) -> Unit,
     val onConfirmPasswordInputChange: (String) -> Unit,
     val onPasswordHintChange: (String) -> Unit,
-    val onCheckDataBreachesToggle: (Boolean) -> Unit,
+    val onCheckDataBreachesClick: () -> Unit,
     val onMakeStrongPassword: () -> Unit,
     val onLearnToPreventLockout: () -> Unit,
     val onCallToAction: () -> Unit,
@@ -34,9 +34,9 @@ class CompleteRegistrationHandler(
             onDismissErrorDialog = {
                 viewModel.trySendAction(CompleteRegistrationAction.ErrorDialogDismiss)
             },
-            onContinueWithBreachedPasswordClick = {
+            onContinueWithRiskyPasswordClick = {
                 viewModel.trySendAction(
-                    CompleteRegistrationAction.ContinueWithBreachedPasswordClick,
+                    CompleteRegistrationAction.ContinueWithRiskyPasswordClick,
                 )
             },
             onBackClick = { viewModel.trySendAction(CompleteRegistrationAction.BackClick) },
@@ -61,12 +61,8 @@ class CompleteRegistrationHandler(
                     ),
                 )
             },
-            onCheckDataBreachesToggle = {
-                viewModel.trySendAction(
-                    CompleteRegistrationAction.CheckDataBreachesToggle(
-                        it,
-                    ),
-                )
+            onCheckDataBreachesClick = {
+                viewModel.trySendAction(CompleteRegistrationAction.CheckDataBreachesClick)
             },
             onMakeStrongPassword = {
                 viewModel.trySendAction(CompleteRegistrationAction.MakePasswordStrongClick)

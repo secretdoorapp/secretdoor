@@ -178,7 +178,7 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
         DataState.Loading,
     )
     private val resourceManager: ResourceManager = mockk {
-        every { getString(BitwardenString.folder_none) } returns "No Folder"
+        every { getString(BitwardenString.folder_none) } returns "No folder"
     }
     private val clipboardManager: BitwardenClipboardManager = mockk {
         every { setText(text = any<String>(), toastDescriptorOverride = any<Text>()) } just runs
@@ -5273,7 +5273,7 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
             val folderList = listOf(
                 VaultAddEditState.Folder(
                     id = null,
-                    name = "No Folder",
+                    name = "No folder",
                 ),
                 VaultAddEditState.Folder(
                     id = null,
@@ -6755,7 +6755,7 @@ class VaultAddEditViewModelTest : BaseViewModelTest() {
         availableFolders: List<VaultAddEditState.Folder> = listOf(
             VaultAddEditState.Folder(
                 id = null,
-                name = "No Folder",
+                name = "No folder",
             ),
         ),
         availableOwners: List<VaultAddEditState.Owner> = createOwnerList(),

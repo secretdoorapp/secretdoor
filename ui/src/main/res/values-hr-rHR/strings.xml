@@ -670,7 +670,6 @@
     <string name="weak">Slaba</string>
     <string name="good">Dobra</string>
     <string name="strong">Jaka</string>
-    <string name="check_known_data_breaches_for_this_password">Provjeri je li lozinka ukradena prilikom krađe podataka</string>
     <string name="exposed_master_password">Ugrožena glavna lozinka</string>
     <string name="password_found_in_a_data_breach_alert_description">Lozinka je nađena među ukradenima tijekom krađa podataka. Za zaštitu svog računa koristi jedinstvenu lozinku. Želiš li svejedno korisiti ukradenu lozinku?</string>
     <string name="weak_and_exposed_master_password">Slaba i ugrožena glavna lozinka</string>

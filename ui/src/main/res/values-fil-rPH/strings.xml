@@ -668,7 +668,6 @@ Gusto mo bang pumunta sa account na ito?</string>
     <string name="weak">Mahina</string>
     <string name="good">Katamtaman</string>
     <string name="strong">Malakas</string>
-    <string name="check_known_data_breaches_for_this_password">Tingnan kung kasama ba ang password na ito sa mga pagkakompromiso ng datos</string>
     <string name="exposed_master_password">Nakompromisong Master Password</string>
     <string name="password_found_in_a_data_breach_alert_description">Nakompromiso na ang password na ito. Gumamit ng unique na password para maprotektahan ang account mo. Sigurado ka bang gusto mong gumamit ng nakompromisong password?</string>
     <string name="weak_and_exposed_master_password">Mahina at Nakompromisong Master Password</string>

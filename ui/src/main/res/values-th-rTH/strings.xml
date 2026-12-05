@@ -664,7 +664,6 @@
     <string name="weak">ไม่ปลอดภัย</string>
     <string name="good">ดี</string>
     <string name="strong">รัดกุม</string>
-    <string name="check_known_data_breaches_for_this_password">ตรวจสอบเหตุข้อมูลรั่วไหลที่ทราบสำหรับรหัสผ่านนี้</string>
     <string name="exposed_master_password">รหัสผ่านหลักรั่วไหล</string>
     <string name="password_found_in_a_data_breach_alert_description">พบรหัสผ่านในเหตุข้อมูลรั่วไหล ใช้รหัสผ่านที่ไม่ซ้ำใครเพื่อปกป้องบัญชีของคุณ ยืนยันที่จะใช้รหัสผ่านที่รั่วไหลหรือไม่</string>
     <string name="weak_and_exposed_master_password">รหัสผ่านหลักไม่ปลอดภัยและรั่วไหล</string>

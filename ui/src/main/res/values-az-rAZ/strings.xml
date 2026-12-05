@@ -667,7 +667,6 @@ Bu hesaba keçmək istəyirsiniz?</string>
     <string name="weak">Zəif</string>
     <string name="good">Yaxşı</string>
     <string name="strong">Güclü</string>
-    <string name="check_known_data_breaches_for_this_password">Bu parol üçün bilinən veri pozuntularını yoxlayın</string>
     <string name="exposed_master_password">İfşa olunmuş ana parol</string>
     <string name="password_found_in_a_data_breach_alert_description">Parol, veri pozuntusunda tapıldı. Hesabınızı qorumaq üçün unikal bir parol istifadə edin. İfşa olunmuş bir parol istifadə etmək istədiyinizə əminsiniz?</string>
     <string name="weak_and_exposed_master_password">Zəif və ifşa olunmuş ana parol</string>

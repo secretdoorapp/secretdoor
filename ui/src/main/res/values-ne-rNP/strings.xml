@@ -668,7 +668,6 @@
     <string name="weak">कमजोर</string>
     <string name="good">राम्रो</string>
     <string name="strong">बलियो</string>
-    <string name="check_known_data_breaches_for_this_password">यस पासवर्डको लागि ज्ञात डाटा उल्लङ्घनहरू जाँच गर्नुहोस्</string>
     <string name="exposed_master_password">उजागर भएको मास्टर पासवर्ड</string>
     <string name="password_found_in_a_data_breach_alert_description">पासवर्ड डाटा उल्लङ्घनमा फेला पर्यो। आफ्नो खाता सुरक्षित गर्न अद्वितीय पासवर्ड प्रयोग गर्नुहोस्। के तपाईं उजागर पासवर्ड प्रयोग गर्न निश्चित हुनुहुन्छ?</string>
     <string name="weak_and_exposed_master_password">कमजोर र उजागर भएको मास्टर पासवर्ड</string>

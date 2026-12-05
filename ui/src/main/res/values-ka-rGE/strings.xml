@@ -668,7 +668,6 @@
     <string name="weak">სუსტი</string>
     <string name="good">კარგი</string>
     <string name="strong">ძლიერი</string>
-    <string name="check_known_data_breaches_for_this_password">შეამოწმეთ ცნობილი მონაცემთა გაჟონვა ამ პაროლისთვის</string>
     <string name="exposed_master_password">გამჟღავნებული მთავარი პაროლი</string>
     <string name="password_found_in_a_data_breach_alert_description">პაროლი ნაპოვნია მონაცემთა გაჟონვაში. გამოიყენეთ უნიკალური პაროლი თქვენი ანგარიშის დასაცავად. დარწმუნებული ხართ, რომ გსურთ გამჟღავნებული პაროლის გამოყენება?</string>
     <string name="weak_and_exposed_master_password">სუსტი და გამჟღავნებული მთავარი პაროლი</string>

@@ -668,7 +668,6 @@ Queres comprobalo dende esa conta?</string>
     <string name="weak">Feble</string>
     <string name="good">Bo</string>
     <string name="strong">Forte</string>
-    <string name="check_known_data_breaches_for_this_password">Comprobar este contrasinal en filtracións de datos coñecidas</string>
     <string name="exposed_master_password">Contrasinal mestre filtrado</string>
     <string name="password_found_in_a_data_breach_alert_description">Contrasinal atopado nunha filtración de datos. Emprega un contrasinal único para a túa conta. Seguro que queres utilizar un contrasinal filtrado?</string>
     <string name="weak_and_exposed_master_password">Contrasinal mestre filtrado e feble</string>

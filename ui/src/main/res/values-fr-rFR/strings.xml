@@ -668,7 +668,6 @@ Voulez-vous basculer vers ce compte ?</string>
     <string name="weak">Faible</string>
     <string name="good">Suffisant</string>
     <string name="strong">Fort</string>
-    <string name="check_known_data_breaches_for_this_password">Vérifier les fuites de données connues pour ce mot de passe</string>
     <string name="exposed_master_password">Mot de passe principal compromis</string>
     <string name="password_found_in_a_data_breach_alert_description">Mot de passe trouvé dans une fuite de données. Utilisez un mot de passe unique pour protéger votre compte. Voulez-vous vraiment utiliser un mot de passe compromis ?</string>
     <string name="weak_and_exposed_master_password">Mot de passe principal faible et compromis</string>

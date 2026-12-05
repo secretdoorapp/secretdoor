@@ -668,7 +668,6 @@
     <string name="weak">Αδύναμος</string>
     <string name="good">Καλός</string>
     <string name="strong">Ισχυρός</string>
-    <string name="check_known_data_breaches_for_this_password">Ελέγξτε γνωστές παραβιάσεις δεδομένων για αυτόν τον κωδικό</string>
     <string name="exposed_master_password">Εκτεθειμένος Κύριος Κωδικός Πρόσβασης</string>
     <string name="password_found_in_a_data_breach_alert_description">Ο κωδικός έχει βρεθεί σε παραβίαση δεδομένων. Χρησιμοποιήστε έναν μοναδικό κωδικό για την προστασία του λογαριασμού σας. Είστε σίγουροι ότι θέλετε να χρησιμοποιήσετε έναν εκτεθειμένο κωδικό πρόσβασης;</string>
     <string name="weak_and_exposed_master_password">Αδύναμος και Εκτεθειμένος Κύριος Κωδικός</string>

@@ -668,7 +668,6 @@ Wilt u naar dit account wisselen?</string>
     <string name="weak">Zwak</string>
     <string name="good">Goed</string>
     <string name="strong">Sterk</string>
-    <string name="check_known_data_breaches_for_this_password">Bekende datalekken voor dit wachtwoord controleren</string>
     <string name="exposed_master_password">Gelekt hoofdwachtwoord</string>
     <string name="password_found_in_a_data_breach_alert_description">Wachtwoord gevonden in een datalek. Gebruik een uniek wachtwoord om uw account te beschermen. Weet u zeker dat u een gelekt wachtwoord wilt gebruiken?</string>
     <string name="weak_and_exposed_master_password">Zwak en gelekt hoofdwachtwoord</string>

@@ -668,7 +668,6 @@
     <string name="weak">দুর্বল</string>
     <string name="good">ভালো</string>
     <string name="strong">শক্তিশালী</string>
-    <string name="check_known_data_breaches_for_this_password">এই পাসওয়ার্ডের জন্য পরিচিত ডেটা লঙ্ঘন পরীক্ষা করুন</string>
     <string name="exposed_master_password">উন্মুক্ত মাস্টার পাসওয়ার্ড</string>
     <string name="password_found_in_a_data_breach_alert_description">একটি ডেটা লঙ্ঘনে পাসওয়ার্ড পাওয়া গেছে। আপনার অ্যাকাউন্ট সুরক্ষিত করতে একটি অনন্য পাসওয়ার্ড ব্যবহার করুন। আপনি কি নিশ্চিত যে আপনি একটি উন্মুক্ত পাসওয়ার্ড ব্যবহার করতে চান?</string>
     <string name="weak_and_exposed_master_password">দুর্বল এবং উন্মুক্ত মাস্টার পাসওয়ার্ড</string>

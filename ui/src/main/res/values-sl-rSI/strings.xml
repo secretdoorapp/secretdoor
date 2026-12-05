@@ -676,7 +676,6 @@ Ali želite preklopiti na ta račun?</string>
     <string name="weak">Šibko</string>
     <string name="good">Dobro</string>
     <string name="strong">Močno</string>
-    <string name="check_known_data_breaches_for_this_password">Preveri, ali je bilo geslo izpostavljeno v krajah podatkov</string>
     <string name="exposed_master_password">Izpostavljeno glavno geslo</string>
     <string name="password_found_in_a_data_breach_alert_description">To geslo smo našli med ukradenimi gesli. Za zaščito svojega računa uporabite edinstveno geslo. Ste prepričani, da želite uporabiti izpostavljeno geslo?</string>
     <string name="weak_and_exposed_master_password">Šibko in izpostavljeno glavno geslo</string>

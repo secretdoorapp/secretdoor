@@ -672,7 +672,6 @@ Da li želite da pređete na ovaj nalog?</string>
     <string name="weak">Slabo</string>
     <string name="good">Dobro</string>
     <string name="strong">Jako</string>
-    <string name="check_known_data_breaches_for_this_password">Proverite poznate upada podataka za ovu lozinku</string>
     <string name="exposed_master_password">Izložena glavna lozinka</string>
     <string name="password_found_in_a_data_breach_alert_description">Lozinka je pronađena u slučaju povrede podataka. Koristite jedinstvenu lozinku da biste zaštitili svoj nalog. Da li ste sigurni da želite da koristite otkrivenu lozinku?</string>
     <string name="weak_and_exposed_master_password">Slaba i izložena glavna lozinka</string>

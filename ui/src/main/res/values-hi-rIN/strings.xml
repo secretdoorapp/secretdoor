@@ -667,7 +667,6 @@
     <string name="weak">कमज़ोर</string>
     <string name="good">अच्छा</string>
     <string name="strong">ताकतवर</string>
-    <string name="check_known_data_breaches_for_this_password">पुराने डाटा लीक में इस पासवर्ड को खोजें</string>
     <string name="exposed_master_password">मुख्य पासवर्ड लीक हुआ था</string>
     <string name="password_found_in_a_data_breach_alert_description">पासवर्ड एक डाटा लीक में मिला। अपना खाता महफूज़ रखने के लिए एक खास पासवर्ड इस्तेमाल करें। लीक हुआ पासवर्ड इस्तेमाल करें?</string>
     <string name="weak_and_exposed_master_password">कमज़ोर और लीक हुआ मुख्य पासवर्ड</string>

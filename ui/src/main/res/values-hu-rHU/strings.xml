@@ -667,7 +667,6 @@ Szeretnénk átváltani erre a fiókra?</string>
     <string name="weak">Gyenge</string>
     <string name="good">Jó</string>
     <string name="strong">Erős</string>
-    <string name="check_known_data_breaches_for_this_password">Az ehhez a jelszóhoz tartozó ismert adatvédelmi incidensek ellenőrzése</string>
     <string name="exposed_master_password">Kitett mesterjelszó</string>
     <string name="password_found_in_a_data_breach_alert_description">A jelszó megtalálható egy adatvédelmi incidensben. A fiók védelméhez használjunk egyedi jelszót. Biztos, hogy kitett jelszót szeretnénk használni?</string>
     <string name="weak_and_exposed_master_password">Gyenge vagy kitett mesterjelszó</string>

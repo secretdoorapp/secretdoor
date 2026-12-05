@@ -14,6 +14,7 @@ import com.bitwarden.ui.util.asText
 import com.x8bit.bitwarden.data.auth.datasource.disk.model.OnboardingStatus
 import com.x8bit.bitwarden.data.auth.datasource.sdk.model.PasswordStrength
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
+import com.x8bit.bitwarden.data.auth.repository.model.BreachCountResult
 import com.x8bit.bitwarden.data.auth.repository.model.PasswordStrengthResult
 import com.x8bit.bitwarden.data.auth.repository.model.RegisterResult
 import com.x8bit.bitwarden.data.platform.manager.SpecialCircumstanceManager
@@ -24,9 +25,9 @@ import com.x8bit.bitwarden.data.vault.manager.model.ReadBackupResult
 import com.x8bit.bitwarden.data.vault.manager.model.RestoreBackupResult
 import com.x8bit.bitwarden.data.vault.manager.model.VaultBackup
 import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.BackClick
-import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.CheckDataBreachesToggle
+import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.CheckDataBreachesClick
 import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.ConfirmPasswordInputChange
-import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.ContinueWithBreachedPasswordClick
+import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.ContinueWithRiskyPasswordClick
 import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.ErrorDialogDismiss
 import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.Internal
 import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.Internal.ReceivePasswordStrengthResult
@@ -68,7 +69,7 @@ class CompleteRegistrationViewModel @Inject constructor(
             passwordInput = "",
             confirmPasswordInput = "",
             passwordHintInput = "",
-            isCheckDataBreachesToggled = false,
+            exposedPassword = null,
             dialog = null,
             passwordStrengthState = PasswordStrengthState.NONE,
             minimumPasswordLength = MIN_PASSWORD_LENGTH,
@@ -116,8 +117,8 @@ class CompleteRegistrationViewModel @Inject constructor(
             is PasswordInputChange -> handlePasswordInputChanged(action)
             is BackClick -> handleBackClicked()
             is ErrorDialogDismiss -> handleDialogDismiss()
-            is CheckDataBreachesToggle -> handleCheckDataBreachesToggle(action)
-            ContinueWithBreachedPasswordClick -> handleContinueWithBreachedPasswordClick()
+            CheckDataBreachesClick -> handleCheckDataBreachesClick()
+            ContinueWithRiskyPasswordClick -> handleContinueWithRiskyPasswordClick()
             CompleteRegistrationAction.LearnToPreventLockoutClick -> {
                 handlePreventAccountLockoutClickAction()
             }
@@ -143,6 +144,7 @@ class CompleteRegistrationViewModel @Inject constructor(
             is Internal.GeneratedPasswordResult -> handleGeneratedPasswordResult(action)
             is ReceivePasswordStrengthResult -> handlePasswordStrengthResult(action)
             is Internal.ReceiveRegisterResult -> handleReceiveRegisterAccountResult(action)
+            is Internal.ReceiveBreachCountResult -> handleReceiveBreachCountResult(action)
             is Internal.ReceiveReadBackupResult -> handleReceiveReadBackupResult(action)
             is Internal.ReceiveRestoreBackupResult -> handleReceiveRestoreBackupResult(action)
         }
@@ -303,32 +305,10 @@ class CompleteRegistrationViewModel @Inject constructor(
                 authRepository.setOnboardingStatus(status = OnboardingStatus.NOT_STARTED)
             }
 
-            RegisterResult.DataBreachFound -> {
-                mutableStateFlow.update {
-                    it.copy(
-                        dialog = CompleteRegistrationDialog.HaveIBeenPwned(
-                            title = BitwardenString.exposed_master_password.asText(),
-                            message = BitwardenString.password_found_in_a_data_breach_alert_description.asText(),
-                        ),
-                    )
-                }
-            }
-
-            RegisterResult.DataBreachAndWeakPassword -> {
-                mutableStateFlow.update {
-                    it.copy(
-                        dialog = CompleteRegistrationDialog.HaveIBeenPwned(
-                            title = BitwardenString.weak_and_exposed_master_password.asText(),
-                            message = BitwardenString.weak_password_identified_and_found_in_a_data_breach_alert_description.asText(),
-                        ),
-                    )
-                }
-            }
-
             RegisterResult.WeakPassword -> {
                 mutableStateFlow.update {
                     it.copy(
-                        dialog = CompleteRegistrationDialog.HaveIBeenPwned(
+                        dialog = CompleteRegistrationDialog.ConfirmRiskyPassword(
                             title = BitwardenString.weak_master_password.asText(),
                             message = BitwardenString.weak_password_identified_use_a_strong_password_to_protect_your_account.asText(),
                         ),
@@ -338,9 +318,54 @@ class CompleteRegistrationViewModel @Inject constructor(
         }
     }
 
-    private fun handleCheckDataBreachesToggle(action: CheckDataBreachesToggle) {
+    private fun handleCheckDataBreachesClick() {
+        val password = state.passwordInput
+        if (password.isEmpty()) return
         mutableStateFlow.update {
-            it.copy(isCheckDataBreachesToggled = action.newState)
+            it.copy(dialog = CompleteRegistrationDialog.CheckingPassword)
+        }
+        viewModelScope.launch {
+            sendAction(
+                Internal.ReceiveBreachCountResult(
+                    password = password,
+                    result = authRepository.getPasswordBreachCount(password = password),
+                ),
+            )
+        }
+    }
+
+    private fun handleReceiveBreachCountResult(action: Internal.ReceiveBreachCountResult) {
+        val message: Text
+        var error: Throwable? = null
+        var exposedPassword = state.exposedPassword
+        when (val result = action.result) {
+            is BreachCountResult.Success -> {
+                if (result.breachCount > 0) {
+                    exposedPassword = action.password
+                    message = BitwardenPlurals.password_exposed.asPluralsText(
+                        quantity = result.breachCount,
+                        args = arrayOf(result.breachCount),
+                    )
+                } else {
+                    exposedPassword = null
+                    message = BitwardenString.password_safe.asText()
+                }
+            }
+
+            is BreachCountResult.Error -> {
+                error = result.error
+                message = BitwardenString.the_password_could_not_be_checked.asText()
+            }
+        }
+        mutableStateFlow.update {
+            it.copy(
+                exposedPassword = exposedPassword,
+                dialog = CompleteRegistrationDialog.Error(
+                    title = BitwardenString.data_breach_check.asText(),
+                    message = message,
+                    error = error,
+                ),
+            )
         }
     }
 
@@ -399,10 +424,29 @@ class CompleteRegistrationViewModel @Inject constructor(
             }
         }
 
-        else -> {
-            submitRegisterAccountRequest(
-                shouldCheckForDataBreaches = state.isCheckDataBreachesToggled,
-                shouldIgnorePasswordStrength = false,
+        state.passwordInput == state.exposedPassword -> showExposedPasswordWarning()
+
+        else -> submitRegisterAccountRequest(shouldIgnorePasswordStrength = false)
+    }
+
+    private fun showExposedPasswordWarning() {
+        val isStrong = state.isMasterPasswordStrong
+        mutableStateFlow.update {
+            it.copy(
+                dialog = CompleteRegistrationDialog.ConfirmRiskyPassword(
+                    title = if (isStrong) {
+                        BitwardenString.exposed_master_password.asText()
+                    } else {
+                        BitwardenString.weak_and_exposed_master_password.asText()
+                    },
+                    message = if (isStrong) {
+                        BitwardenString.password_found_in_a_data_breach_alert_description.asText()
+                    } else {
+                        BitwardenString
+                            .weak_password_identified_and_found_in_a_data_breach_alert_description
+                            .asText()
+                    },
+                ),
             )
         }
     }
@@ -415,17 +459,11 @@ class CompleteRegistrationViewModel @Inject constructor(
         sendEvent(CompleteRegistrationEvent.NavigateToPreventAccountLockout)
     }
 
-    private fun handleContinueWithBreachedPasswordClick() {
-        submitRegisterAccountRequest(
-            shouldCheckForDataBreaches = false,
-            shouldIgnorePasswordStrength = true,
-        )
+    private fun handleContinueWithRiskyPasswordClick() {
+        submitRegisterAccountRequest(shouldIgnorePasswordStrength = true)
     }
 
-    private fun submitRegisterAccountRequest(
-        shouldCheckForDataBreaches: Boolean,
-        shouldIgnorePasswordStrength: Boolean,
-    ) {
+    private fun submitRegisterAccountRequest(shouldIgnorePasswordStrength: Boolean) {
         mutableStateFlow.update {
             it.copy(dialog = CompleteRegistrationDialog.Loading)
         }
@@ -433,7 +471,6 @@ class CompleteRegistrationViewModel @Inject constructor(
             val result = authRepository.createLocalVault(
                 masterPassword = state.passwordInput,
                 masterPasswordHint = state.passwordHintInput.ifBlank { null },
-                shouldCheckDataBreaches = shouldCheckForDataBreaches,
                 isMasterPasswordStrong = shouldIgnorePasswordStrength ||
                     state.isMasterPasswordStrong,
             )
@@ -481,7 +518,10 @@ data class CompleteRegistrationState(
     val passwordInput: String,
     val confirmPasswordInput: String,
     val passwordHintInput: String,
-    val isCheckDataBreachesToggled: Boolean,
+    /**
+     * The last password the user checked and found in a data breach.
+     */
+    val exposedPassword: String?,
     val dialog: CompleteRegistrationDialog?,
     val passwordStrengthState: PasswordStrengthState,
     val minimumPasswordLength: Int,
@@ -535,13 +575,19 @@ sealed class CompleteRegistrationDialog : Parcelable {
     data object RestoringVault : CompleteRegistrationDialog()
 
     /**
-     * Confirm the user wants to continue with potentially breached password.
-     *
-     * @param title The title for the HaveIBeenPwned dialog.
-     * @param message The message for the HaveIBeenPwned dialog.
+     * Shown while the password is looked up in known data breaches.
      */
     @Parcelize
-    data class HaveIBeenPwned(
+    data object CheckingPassword : CompleteRegistrationDialog()
+
+    /**
+     * Confirm the user wants to continue with a weak or breached password.
+     *
+     * @param title The title of the dialog.
+     * @param message The message of the dialog.
+     */
+    @Parcelize
+    data class ConfirmRiskyPassword(
         val title: Text,
         val message: Text,
     ) : CompleteRegistrationDialog()
@@ -601,9 +647,9 @@ sealed class CompleteRegistrationAction {
     data object BackClick : CompleteRegistrationAction()
 
     /**
-     * User clicked "Yes" when being asked if they are sure they want to use a breached password.
+     * User chose to use a weak or breached password anyway.
      */
-    data object ContinueWithBreachedPasswordClick : CompleteRegistrationAction()
+    data object ContinueWithRiskyPasswordClick : CompleteRegistrationAction()
 
     /**
      * Password input changed.
@@ -626,9 +672,9 @@ sealed class CompleteRegistrationAction {
     data object ErrorDialogDismiss : CompleteRegistrationAction()
 
     /**
-     * User tapped check data breaches toggle.
+     * User clicked "Check password for data breaches".
      */
-    data class CheckDataBreachesToggle(val newState: Boolean) : CompleteRegistrationAction()
+    data object CheckDataBreachesClick : CompleteRegistrationAction()
 
     /**
      * User clicked on the make password strong card.
@@ -669,6 +715,14 @@ sealed class CompleteRegistrationAction {
          */
         data class ReceiveRegisterResult(
             val registerResult: RegisterResult,
+        ) : Internal()
+
+        /**
+         * Indicates the data breach lookup of [password] has finished.
+         */
+        data class ReceiveBreachCountResult(
+            val password: String,
+            val result: BreachCountResult,
         ) : Internal()
 
         /**

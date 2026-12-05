@@ -667,7 +667,6 @@ Vuoi passare a questo account?</string>
     <string name="weak">Debole</string>
     <string name="good">Buona</string>
     <string name="strong">Forte</string>
-    <string name="check_known_data_breaches_for_this_password">Controlla la presenza della password nelle violazioni di dati note</string>
     <string name="exposed_master_password">Password principale violata</string>
     <string name="password_found_in_a_data_breach_alert_description">Questa password è stata rilevata in una violazione di dati. È altamente consigliato impostare una password forte e unica per proteggere l\'account. Vuoi davvero usare questa password?</string>
     <string name="weak_and_exposed_master_password">Password debole e violata</string>

@@ -664,7 +664,6 @@
     <string name="weak">အားနည်း</string>
     <string name="good">ကောင်း</string>
     <string name="strong">ခိုင်မာ</string>
-    <string name="check_known_data_breaches_for_this_password">ဤစကားဝှက်အတွက် လူသိများသော ဒေတာချိုးဖောက်မှုများကို စစ်ဆေးပါ</string>
     <string name="exposed_master_password">ဖော်ထုတ်ခံထားရသော မာစတာစကားဝှက်</string>
     <string name="password_found_in_a_data_breach_alert_description">ဒေတာချိုးဖောက်မှုတွင် စကားဝှက်ကို တွေ့ရှိထားသည်။ သင့်အကောင့်ကို ကာကွယ်ရန် ထူးခြားသော စကားဝှက်ကို သုံးပါ။ ဖော်ထုတ်ခံထားရသော စကားဝှက်ကို သုံးရန် သေချာပါသလား?</string>
     <string name="weak_and_exposed_master_password">အားနည်းပြီး ဖော်ထုတ်ခံထားရသော မာစတာစကားဝှက်</string>

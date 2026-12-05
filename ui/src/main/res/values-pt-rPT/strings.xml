@@ -667,7 +667,6 @@ Pretende mudar para esta conta?</string>
     <string name="weak">Fraca</string>
     <string name="good">Boa</string>
     <string name="strong">Forte</string>
-    <string name="check_known_data_breaches_for_this_password">Verificar violações de dados conhecidas para esta palavra-passe</string>
     <string name="exposed_master_password">Palavra-passe mestra exposta</string>
     <string name="password_found_in_a_data_breach_alert_description">Palavra-passe encontrada numa violação de dados. Utilize uma palavra-passe única para proteger a sua conta. Tem a certeza de que pretende utilizar uma palavra-passe exposta?</string>
     <string name="weak_and_exposed_master_password">Palavra-passe mestra fraca e exposta</string>

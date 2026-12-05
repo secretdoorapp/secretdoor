@@ -17,6 +17,7 @@ import com.x8bit.bitwarden.data.auth.datasource.sdk.model.PasswordStrength.LEVEL
 import com.x8bit.bitwarden.data.auth.datasource.sdk.model.PasswordStrength.LEVEL_3
 import com.x8bit.bitwarden.data.auth.datasource.sdk.model.PasswordStrength.LEVEL_4
 import com.x8bit.bitwarden.data.auth.repository.AuthRepository
+import com.x8bit.bitwarden.data.auth.repository.model.BreachCountResult
 import com.x8bit.bitwarden.data.auth.repository.model.PasswordStrengthResult
 import com.x8bit.bitwarden.data.auth.repository.model.RegisterResult
 import com.x8bit.bitwarden.data.auth.repository.model.SwitchAccountResult
@@ -64,7 +65,6 @@ class CompleteRegistrationViewModelTest : BaseViewModelTest() {
             createLocalVault(
                 masterPassword = any(),
                 masterPasswordHint = any(),
-                shouldCheckDataBreaches = any(),
                 isMasterPasswordStrong = any(),
             )
         } returns RegisterResult.Success
@@ -137,7 +137,6 @@ class CompleteRegistrationViewModelTest : BaseViewModelTest() {
                 mockAuthRepository.createLocalVault(
                     masterPassword = PASSWORD,
                     masterPasswordHint = null,
-                    shouldCheckDataBreaches = false,
                     isMasterPasswordStrong = true,
                 )
             } returns RegisterResult.Success
@@ -164,7 +163,6 @@ class CompleteRegistrationViewModelTest : BaseViewModelTest() {
             mockAuthRepository.createLocalVault(
                 masterPassword = PASSWORD,
                 masterPasswordHint = null,
-                shouldCheckDataBreaches = false,
                 isMasterPasswordStrong = true,
             )
         } returns RegisterResult.Error(errorMessage = "mock_error", error = error)
@@ -197,7 +195,6 @@ class CompleteRegistrationViewModelTest : BaseViewModelTest() {
             mockAuthRepository.createLocalVault(
                 masterPassword = PASSWORD,
                 masterPasswordHint = null,
-                shouldCheckDataBreaches = false,
                 isMasterPasswordStrong = true,
             )
         }
@@ -213,7 +210,6 @@ class CompleteRegistrationViewModelTest : BaseViewModelTest() {
             mockAuthRepository.createLocalVault(
                 masterPassword = PASSWORD,
                 masterPasswordHint = "hint",
-                shouldCheckDataBreaches = false,
                 isMasterPasswordStrong = true,
             )
         }
@@ -232,124 +228,158 @@ class CompleteRegistrationViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun `ContinueWithBreachedPasswordClick should call repository with checkDataBreaches false`() {
+    fun `ContinueWithRiskyPasswordClick should create the vault despite the warning`() {
         coEvery {
             mockAuthRepository.createLocalVault(
                 masterPassword = PASSWORD,
                 masterPasswordHint = null,
-                shouldCheckDataBreaches = false,
                 isMasterPasswordStrong = true,
             )
         } returns RegisterResult.Error(errorMessage = null, error = null)
         val viewModel = createCompleteRegistrationViewModel(VALID_INPUT_STATE)
-        viewModel.trySendAction(CompleteRegistrationAction.ContinueWithBreachedPasswordClick)
+        viewModel.trySendAction(CompleteRegistrationAction.ContinueWithRiskyPasswordClick)
         coVerify {
             mockAuthRepository.createLocalVault(
                 masterPassword = PASSWORD,
                 masterPasswordHint = null,
-                shouldCheckDataBreaches = false,
                 isMasterPasswordStrong = true,
             )
         }
     }
 
     @Test
-    fun `CallToActionClick register returns ShowDataBreaches should show HaveIBeenPwned dialog`() =
+    fun `CheckDataBreachesClick with exposed password should show result and remember it`() =
         runTest {
-            mockAuthRepository.apply {
-                coEvery {
-                    createLocalVault(
-                        masterPassword = PASSWORD,
-                        masterPasswordHint = null,
-                        shouldCheckDataBreaches = true,
-                        isMasterPasswordStrong = true,
-                    )
-                } returns RegisterResult.DataBreachFound
-            }
-            val initialState = VALID_INPUT_STATE.copy(
-                isCheckDataBreachesToggled = true,
-            )
-            val viewModel = createCompleteRegistrationViewModel(
-                completeRegistrationState = initialState,
-            )
-            viewModel.trySendAction(CompleteRegistrationAction.CallToActionClick)
-            viewModel.stateFlow.test {
-                assertEquals(
-                    initialState.copy(
-                        dialog = createHaveIBeenPwned(
-                            title = BitwardenString.exposed_master_password.asText(),
-                            message = BitwardenString
-                                .password_found_in_a_data_breach_alert_description
-                                .asText(),
+            coEvery {
+                mockAuthRepository.getPasswordBreachCount(PASSWORD)
+            } returns BreachCountResult.Success(breachCount = 3)
+            val viewModel = createCompleteRegistrationViewModel(VALID_INPUT_STATE)
+            viewModel.trySendAction(CompleteRegistrationAction.CheckDataBreachesClick)
+            assertEquals(
+                VALID_INPUT_STATE.copy(
+                    exposedPassword = PASSWORD,
+                    dialog = CompleteRegistrationDialog.Error(
+                        title = BitwardenString.data_breach_check.asText(),
+                        message = BitwardenPlurals.password_exposed.asPluralsText(
+                            quantity = 3,
+                            args = arrayOf(3),
                         ),
                     ),
-                    awaitItem(),
-                )
-            }
+                ),
+                viewModel.stateFlow.value,
+            )
         }
 
     @Test
-    @Suppress("MaxLineLength")
-    fun `CallToActionClick register returns DataBreachAndWeakPassword should show HaveIBeenPwned dialog`() =
-        runTest {
-            mockAuthRepository.apply {
-                coEvery {
-                    createLocalVault(
-                        masterPassword = PASSWORD,
-                        masterPasswordHint = null,
-                        shouldCheckDataBreaches = true,
-                        isMasterPasswordStrong = false,
-                    )
-                } returns RegisterResult.DataBreachAndWeakPassword
-            }
-            val initialState = VALID_INPUT_STATE.copy(
-                passwordStrengthState = PasswordStrengthState.WEAK_1,
-                isCheckDataBreachesToggled = true,
-            )
-
-            val viewModel =
-                createCompleteRegistrationViewModel(completeRegistrationState = initialState)
-            viewModel.trySendAction(CompleteRegistrationAction.CallToActionClick)
-            viewModel.stateFlow.test {
-                assertEquals(
-                    initialState.copy(dialog = createHaveIBeenPwned()),
-                    awaitItem(),
-                )
-            }
-        }
+    fun `CheckDataBreachesClick with unexposed password should say it is safe`() = runTest {
+        coEvery {
+            mockAuthRepository.getPasswordBreachCount(PASSWORD)
+        } returns BreachCountResult.Success(breachCount = 0)
+        val viewModel = createCompleteRegistrationViewModel(VALID_INPUT_STATE)
+        viewModel.trySendAction(CompleteRegistrationAction.CheckDataBreachesClick)
+        assertEquals(
+            VALID_INPUT_STATE.copy(
+                dialog = CompleteRegistrationDialog.Error(
+                    title = BitwardenString.data_breach_check.asText(),
+                    message = BitwardenString.password_safe.asText(),
+                ),
+            ),
+            viewModel.stateFlow.value,
+        )
+    }
 
     @Test
-    @Suppress("MaxLineLength")
-    fun `CallToActionClick register returns WeakPassword should show HaveIBeenPwned dialog`() =
+    fun `CheckDataBreachesClick failure should say the password could not be checked`() = runTest {
+        val error = Throwable("Fail!")
+        coEvery {
+            mockAuthRepository.getPasswordBreachCount(PASSWORD)
+        } returns BreachCountResult.Error(error = error)
+        val viewModel = createCompleteRegistrationViewModel(VALID_INPUT_STATE)
+        viewModel.trySendAction(CompleteRegistrationAction.CheckDataBreachesClick)
+        assertEquals(
+            VALID_INPUT_STATE.copy(
+                dialog = CompleteRegistrationDialog.Error(
+                    title = BitwardenString.data_breach_check.asText(),
+                    message = BitwardenString.the_password_could_not_be_checked.asText(),
+                    error = error,
+                ),
+            ),
+            viewModel.stateFlow.value,
+        )
+    }
+
+    @Test
+    fun `CallToActionClick with an exposed password should ask for confirmation`() = runTest {
+        val initialState = VALID_INPUT_STATE.copy(exposedPassword = PASSWORD)
+        val viewModel = createCompleteRegistrationViewModel(initialState)
+        viewModel.trySendAction(CompleteRegistrationAction.CallToActionClick)
+        assertEquals(
+            initialState.copy(
+                dialog = CompleteRegistrationDialog.ConfirmRiskyPassword(
+                    title = BitwardenString.exposed_master_password.asText(),
+                    message = BitwardenString
+                        .password_found_in_a_data_breach_alert_description
+                        .asText(),
+                ),
+            ),
+            viewModel.stateFlow.value,
+        )
+        coVerify(exactly = 0) {
+            mockAuthRepository.createLocalVault(
+                masterPassword = any(),
+                masterPasswordHint = any(),
+                isMasterPasswordStrong = any(),
+            )
+        }
+    }
+
+    @Test
+    fun `CallToActionClick with a weak and exposed password should say both`() = runTest {
+        val initialState = VALID_INPUT_STATE.copy(
+            exposedPassword = PASSWORD,
+            passwordStrengthState = PasswordStrengthState.WEAK_1,
+        )
+        val viewModel = createCompleteRegistrationViewModel(initialState)
+        viewModel.trySendAction(CompleteRegistrationAction.CallToActionClick)
+        assertEquals(
+            initialState.copy(
+                dialog = CompleteRegistrationDialog.ConfirmRiskyPassword(
+                    title = BitwardenString.weak_and_exposed_master_password.asText(),
+                    message = BitwardenString
+                        .weak_password_identified_and_found_in_a_data_breach_alert_description
+                        .asText(),
+                ),
+            ),
+            viewModel.stateFlow.value,
+        )
+    }
+
+    @Test
+    fun `CallToActionClick register returns WeakPassword should ask for confirmation`() =
         runTest {
-            mockAuthRepository.apply {
-                coEvery {
-                    createLocalVault(
-                        masterPassword = PASSWORD,
-                        masterPasswordHint = null,
-                        shouldCheckDataBreaches = true,
-                        isMasterPasswordStrong = false,
-                    )
-                } returns RegisterResult.WeakPassword
-            }
+            coEvery {
+                mockAuthRepository.createLocalVault(
+                    masterPassword = PASSWORD,
+                    masterPasswordHint = null,
+                    isMasterPasswordStrong = false,
+                )
+            } returns RegisterResult.WeakPassword
             val initialState = VALID_INPUT_STATE.copy(
                 passwordStrengthState = PasswordStrengthState.WEAK_1,
-                isCheckDataBreachesToggled = true,
             )
-            val viewModel =
-                createCompleteRegistrationViewModel(completeRegistrationState = initialState)
+            val viewModel = createCompleteRegistrationViewModel(initialState)
             viewModel.trySendAction(CompleteRegistrationAction.CallToActionClick)
-            viewModel.stateFlow.test {
-                assertEquals(
-                    initialState.copy(
-                        dialog = createHaveIBeenPwned(
-                            title = BitwardenString.weak_master_password.asText(),
-                            message = BitwardenString.weak_password_identified_use_a_strong_password_to_protect_your_account.asText(),
-                        ),
+            assertEquals(
+                initialState.copy(
+                    dialog = CompleteRegistrationDialog.ConfirmRiskyPassword(
+                        title = BitwardenString.weak_master_password.asText(),
+                        message = BitwardenString
+                            .weak_password_identified_use_a_strong_password_to_protect_your_account
+                            .asText(),
                     ),
-                    awaitItem(),
-                )
-            }
+                ),
+                viewModel.stateFlow.value,
+            )
         }
 
     @Test
@@ -483,15 +513,6 @@ class CompleteRegistrationViewModelTest : BaseViewModelTest() {
             }
             coVerify { mockAuthRepository.getPasswordStrength(EMAIL, PASSWORD) }
         }
-
-    @Test
-    fun `CheckDataBreachesToggle should change isCheckDataBreachesToggled`() = runTest {
-        val viewModel = createCompleteRegistrationViewModel()
-        viewModel.trySendAction(CompleteRegistrationAction.CheckDataBreachesToggle(true))
-        viewModel.stateFlow.test {
-            assertEquals(DEFAULT_STATE.copy(isCheckDataBreachesToggled = true), awaitItem())
-        }
-    }
 
     @Test
     fun `ReceivePasswordStrengthResult should update password strength state`() = runTest {
@@ -632,7 +653,6 @@ class CompleteRegistrationViewModelTest : BaseViewModelTest() {
             mockAuthRepository.createLocalVault(
                 masterPassword = PASSWORD,
                 masterPasswordHint = null,
-                shouldCheckDataBreaches = false,
                 isMasterPasswordStrong = true,
             )
         }
@@ -667,7 +687,7 @@ class CompleteRegistrationViewModelTest : BaseViewModelTest() {
             passwordInput = "",
             confirmPasswordInput = "",
             passwordHintInput = "",
-            isCheckDataBreachesToggled = false,
+            exposedPassword = null,
             dialog = null,
             passwordStrengthState = PasswordStrengthState.NONE,
             minimumPasswordLength = 12,
@@ -679,7 +699,7 @@ class CompleteRegistrationViewModelTest : BaseViewModelTest() {
             passwordInput = PASSWORD,
             confirmPasswordInput = PASSWORD,
             passwordHintInput = "",
-            isCheckDataBreachesToggled = false,
+            exposedPassword = null,
             dialog = null,
             passwordStrengthState = PasswordStrengthState.GOOD,
             minimumPasswordLength = 12,

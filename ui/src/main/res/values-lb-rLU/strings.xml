@@ -668,7 +668,6 @@ Do you want to switch to this account?</string>
     <string name="weak">Weak</string>
     <string name="good">Good</string>
     <string name="strong">Strong</string>
-    <string name="check_known_data_breaches_for_this_password">Check known data breaches for this password</string>
     <string name="exposed_master_password">Exposed Master Password</string>
     <string name="password_found_in_a_data_breach_alert_description">Password found in a data breach. Use a unique password to protect your account. Are you sure you want to use an exposed password?</string>
     <string name="weak_and_exposed_master_password">Weak and Exposed Master Password</string>

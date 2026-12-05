@@ -668,7 +668,6 @@ Haluatko vaihtaa tähän tiliin?</string>
     <string name="weak">Heikko</string>
     <string name="good">Hyvä</string>
     <string name="strong">Vahva</string>
-    <string name="check_known_data_breaches_for_this_password">Tarkasta esiintyykö salasanaa tunnetuissa tietovuodoissa</string>
     <string name="exposed_master_password">Paljastunut pääsalasana</string>
     <string name="password_found_in_a_data_breach_alert_description">Salasana löytyi tietovuodosta. Sinun tulisi suojata tilisi ainutlaatuisella salasanalla. Haluatko varmasti käyttää paljastunutta salasanaa?</string>
     <string name="weak_and_exposed_master_password">Heikko ja paljastunut pääsalasana</string>

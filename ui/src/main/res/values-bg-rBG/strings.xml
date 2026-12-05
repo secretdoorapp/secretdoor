@@ -668,7 +668,6 @@
     <string name="weak">Слаба</string>
     <string name="good">Добра</string>
     <string name="strong">Силна</string>
-    <string name="check_known_data_breaches_for_this_password">Проверяване в известните случаи на изтекли данни за тази парола</string>
     <string name="exposed_master_password">Разобличена главна парола</string>
     <string name="password_found_in_a_data_breach_alert_description">Паролата е намерена в пробив на данни. Използвайте уникална парола, за да защитите вашия акаунт. Наистина ли искате да използвате слаба парола?</string>
     <string name="weak_and_exposed_master_password">Слаба и разобличена главна парола</string>

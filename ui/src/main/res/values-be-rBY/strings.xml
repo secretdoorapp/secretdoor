@@ -672,7 +672,6 @@
     <string name="weak">Ненадзейны</string>
     <string name="good">Добры</string>
     <string name="strong">Надзейны</string>
-    <string name="check_known_data_breaches_for_this_password">Праверыць у вядомых уцечках даных для гэтага пароля</string>
     <string name="exposed_master_password">Скампраметаваны асноўны пароль</string>
     <string name="password_found_in_a_data_breach_alert_description">Пароль знойдзены ва ўцечках даных. Выкарыстоўвайце ўнікальныя паролі для абароны свайго ўліковага запісу. Вы сапраўды хочаце выкарыстоўваць скампраметаваны пароль?</string>
     <string name="weak_and_exposed_master_password">Ненадзейны і скампраметаваны асноўны пароль</string>

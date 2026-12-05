@@ -5,15 +5,15 @@ import com.bitwarden.ui.util.Text
 import com.bitwarden.ui.util.asText
 
 /**
- * Creates a mock [CompleteRegistrationDialog.HaveIBeenPwned].
+ * Creates a mock [CompleteRegistrationDialog.ConfirmRiskyPassword].
  */
-fun createHaveIBeenPwned(
+fun createConfirmRiskyPassword(
     title: Text = BitwardenString.weak_and_exposed_master_password.asText(),
     message: Text = BitwardenString
         .weak_password_identified_and_found_in_a_data_breach_alert_description
         .asText(),
-): CompleteRegistrationDialog.HaveIBeenPwned =
-    CompleteRegistrationDialog.HaveIBeenPwned(
+): CompleteRegistrationDialog.ConfirmRiskyPassword =
+    CompleteRegistrationDialog.ConfirmRiskyPassword(
         title = title,
         message = message,
     )

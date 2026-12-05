@@ -672,7 +672,6 @@
     <string name="weak">חלשה</string>
     <string name="good">טובה</string>
     <string name="strong">חזקה</string>
-    <string name="check_known_data_breaches_for_this_password">בדוק פרצות נתונים ידועות עבור סיסמה זו</string>
     <string name="exposed_master_password">סיסמה ראשית חשופה</string>
     <string name="password_found_in_a_data_breach_alert_description">הסיסמה נמצאה בפרצת נתונים. השתמש בסיסמה ייחודית כדי להגן על חשבונך. האם אתה בטוח שברצונך להשתמש בסיסמה חשופה?</string>
     <string name="weak_and_exposed_master_password">סיסמה ראשית חלשה וחשופה</string>

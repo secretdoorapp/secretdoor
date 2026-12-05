@@ -42,7 +42,7 @@ class AboutPrivilegedAppsScreenTest : BitwardenComposeTest() {
             .assertIsDisplayed()
 
         composeTestRule
-            .onNodeWithText("Trusted by You")
+            .onNodeWithText("Trusted by you")
             .assertIsDisplayed()
 
         composeTestRule
@@ -53,7 +53,7 @@ class AboutPrivilegedAppsScreenTest : BitwardenComposeTest() {
             .assertIsDisplayed()
 
         composeTestRule
-            .onNodeWithText("Trusted by the Community")
+            .onNodeWithText("Trusted by the community")
             .assertIsDisplayed()
 
         composeTestRule

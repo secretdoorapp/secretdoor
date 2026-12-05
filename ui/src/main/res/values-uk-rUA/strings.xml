@@ -676,7 +676,6 @@
     <string name="weak">Ненадійний</string>
     <string name="good">Хороший</string>
     <string name="strong">Надійний</string>
-    <string name="check_known_data_breaches_for_this_password">Перевірити відомі витоки даних для цього пароля</string>
     <string name="exposed_master_password">Головний пароль викрито</string>
     <string name="password_found_in_a_data_breach_alert_description">Пароль знайдено у витоку даних. Використовуйте унікальний пароль для захисту свого облікового запису. Ви дійсно хочете використати викритий пароль?</string>
     <string name="weak_and_exposed_master_password">Ненадійний і викритий головний пароль</string>

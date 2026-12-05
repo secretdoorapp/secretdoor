@@ -668,7 +668,6 @@
     <string name="weak">कमकुवत</string>
     <string name="good">चांगला</string>
     <string name="strong">मजबूत</string>
-    <string name="check_known_data_breaches_for_this_password">या संकेतशब्दासाठी ज्ञात डेटा उल्लंघने तपासा</string>
     <string name="exposed_master_password">उघड झालेला मुख्य संकेतशब्द</string>
     <string name="password_found_in_a_data_breach_alert_description">डेटा उल्लंघनात संकेतशब्द सापडला. तुमचे खाते सुरक्षित ठेवण्यासाठी अद्वितीय संकेतशब्द वापरा. तुम्हाला खात्री आहे की तुम्ही उघड झालेला संकेतशब्द वापरू इच्छिता?</string>
     <string name="weak_and_exposed_master_password">कमकुवत आणि उघड झालेला मुख्य संकेतशब्द</string>

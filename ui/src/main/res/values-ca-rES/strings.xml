@@ -668,7 +668,6 @@ Voleu canviar a aquest compte?</string>
     <string name="weak">Poc segura</string>
     <string name="good">Bona</string>
     <string name="strong">Forta</string>
-    <string name="check_known_data_breaches_for_this_password">Comproveu les infraccions de dades conegudes per a aquesta contrasenya</string>
     <string name="exposed_master_password">Contrasenya mestra exposada</string>
     <string name="password_found_in_a_data_breach_alert_description">S\'ha trobat la contrasenya en una filtració de dades. Utilitzeu una contrasenya única per protegir el vostre compte. Esteu segur que voleu utilitzar una contrasenya exposada?</string>
     <string name="weak_and_exposed_master_password">Contrasenya mestra exposada i poc segura</string>

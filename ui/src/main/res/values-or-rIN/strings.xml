@@ -668,7 +668,6 @@
     <string name="weak">ଦୁର୍ବଳ</string>
     <string name="good">ଭଲ</string>
     <string name="strong">ଶକ୍ତ</string>
-    <string name="check_known_data_breaches_for_this_password">ଏହି ପାସୱାର୍ଡ ପାଇଁ ଜଣାଶୁଣା ଡାଟା ଉଲ୍ଲଂଘନ ଯାଞ୍ଚ</string>
     <string name="exposed_master_password">ଫାସ୍ ହୋଇଥିବା ମାଷ୍ଟର ପାସୱାର୍ଡ</string>
     <string name="password_found_in_a_data_breach_alert_description">ଡାଟା ଉଲ୍ଲଂଘନରେ ପାସୱାର୍ଡ ମିଳିଛି। ଆପଣଙ୍କ ଖାତାକୁ ସୁରକ୍ଷିତ ରଖିବାକୁ ଏକ ଅନନ୍ୟ ପାସୱାର୍ଡ ବ୍ୟବହାର। ଆପଣ ନିଶ୍ଚିତ ଭାବରେ ଏକ ଫାସ୍ ହୋଇଥିବା ପାସୱାର୍ଡ ବ୍ୟବହାର କରିବାକୁ ଚାହୁଁଛନ୍ତି କି?</string>
     <string name="weak_and_exposed_master_password">ଦୁର୍ବଳ ଏବଂ ଫାସ୍ ହୋଇଥିବା ମାଷ୍ଟର ପାସୱାର୍ଡ</string>

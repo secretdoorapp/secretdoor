@@ -1203,7 +1203,7 @@ class VaultScreenTest : BitwardenComposeTest() {
         mutableStateFlow.update { it.copy(viewState = DEFAULT_CONTENT_VIEW_STATE) }
 
         composeTestRule
-            .onNodeWithText("TYPES")
+            .onNodeWithText("Types")
             .performScrollTo()
             .performClick()
 
@@ -1257,11 +1257,11 @@ class VaultScreenTest : BitwardenComposeTest() {
 
         listOf(
             "TOTP",
-            "FAVORITES",
-            "TYPES",
-            "MY FOLDERS",
-            "NO FOLDER",
-            "HIDDEN ITEMS",
+            "Favorites",
+            "Types",
+            "My folders",
+            "No folder",
+            "Hidden items",
         ).forEach { header ->
             composeTestRule.onNodeWithTextAfterScroll(text = header).assertIsDisplayed()
         }
@@ -1292,7 +1292,7 @@ class VaultScreenTest : BitwardenComposeTest() {
 
         // Header
         composeTestRule
-            .onNodeWithText("FAVORITES")
+            .onNodeWithText("Favorites")
             .performScrollTo()
             .assertIsDisplayed()
         // Item
@@ -2335,7 +2335,7 @@ class VaultScreenTest : BitwardenComposeTest() {
         }
         // Header
         composeTestRule
-            .onNodeWithTextAfterScroll(text = "HIDDEN ITEMS")
+            .onNodeWithTextAfterScroll(text = "Hidden items")
             .assertIsDisplayed()
         // Item
         composeTestRule
@@ -2349,7 +2349,7 @@ class VaultScreenTest : BitwardenComposeTest() {
 
         // Header
         composeTestRule
-            .onNodeWithTextAfterScroll(text = "HIDDEN ITEMS")
+            .onNodeWithTextAfterScroll(text = "Hidden items")
             .assertIsDisplayed()
         // Item
         composeTestRule
@@ -2379,7 +2379,7 @@ class VaultScreenTest : BitwardenComposeTest() {
         }
         // Header
         composeTestRule
-            .onNodeWithTextAfterScroll(text = "HIDDEN ITEMS")
+            .onNodeWithTextAfterScroll(text = "Hidden items")
             .assertIsDisplayed()
         // Item
         composeTestRule
@@ -2397,7 +2397,7 @@ class VaultScreenTest : BitwardenComposeTest() {
 
         // Header
         composeTestRule
-            .onNodeWithTextAfterScroll(text = "HIDDEN ITEMS")
+            .onNodeWithTextAfterScroll(text = "Hidden items")
             .assertIsDisplayed()
         // Item
         composeTestRule

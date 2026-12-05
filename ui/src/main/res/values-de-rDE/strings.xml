@@ -667,7 +667,6 @@ Möchtest du zu diesem Konto wechseln?</string>
     <string name="weak">Schwach</string>
     <string name="good">Gut</string>
     <string name="strong">Stark</string>
-    <string name="check_known_data_breaches_for_this_password">Bekannte Datendiebstähle auf dieses Passwort überprüfen</string>
     <string name="exposed_master_password">Kompromittiertes Master-Passwort</string>
     <string name="password_found_in_a_data_breach_alert_description">Passwort in einem Datendiebstahl gefunden. Verwende ein einzigartiges Passwort, um dein Konto zu schützen. Bist du sicher, dass du ein kompromittiertes Passwort verwenden möchtest?</string>
     <string name="weak_and_exposed_master_password">Schwaches und kompromittiertes Master-Passwort</string>

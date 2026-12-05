@@ -665,7 +665,6 @@ Bạn có muốn chuyển sang tài khoản này không?</string>
     <string name="weak">Yếu</string>
     <string name="good">Tốt</string>
     <string name="strong">Mạnh</string>
-    <string name="check_known_data_breaches_for_this_password">Kiểm tra mật khẩu có bị lộ trong các vụ rò rỉ dữ liệu hay không</string>
     <string name="exposed_master_password">Mật khẩu chính đã bị lộ</string>
     <string name="password_found_in_a_data_breach_alert_description">Mật khẩu này đã bị lộ trong một vụ rò rỉ dữ liệu. Hãy sử dụng mật khẩu mạnh và duy nhất để bảo vệ tài khoản của bạn. Bạn có chắc chắn muốn sử dụng mật khẩu đã bị lộ này không?</string>
     <string name="weak_and_exposed_master_password">Mật khẩu chính yếu và đã bị lộ</string>

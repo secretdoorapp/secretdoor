@@ -23,7 +23,7 @@
     <string name="folder">Folder</string>
     <string name="folder_created">New folder created</string>
     <string name="folder_deleted">Folder deleted.</string>
-    <string name="folder_none">No Folder</string>
+    <string name="folder_none">No folder</string>
     <string name="folder_updated">Folder saved</string>
     <string name="folders">Folders</string>
     <string name="hide">Hide</string>
@@ -254,7 +254,7 @@ Scanning will happen automatically.</string>
     <string name="april">April</string>
     <string name="august">August</string>
     <string name="brand">Brand</string>
-    <string name="card_details">Card Details</string>
+    <string name="card_details">Card details</string>
     <string name="card_scanned">Card scanned</string>
     <string name="cardholder_name">Cardholder name</string>
     <string name="city_town">City / Town</string>
@@ -333,8 +333,8 @@ Scanning will happen automatically.</string>
     <string name="identification">Identification</string>
     <string name="logins">Logins</string>
     <string name="secure_notes">Secure notes</string>
-    <string name="personal_details">Personal Details</string>
-    <string name="contact_info">Contact Info</string>
+    <string name="personal_details">Personal details</string>
+    <string name="contact_info">Contact info</string>
     <string name="check_password_for_data_breaches">Check password for data breaches</string>
     <plurals name="password_exposed">
         <item quantity="one">This password has been exposed %d time in data breaches. You should change it.</item>
@@ -738,16 +738,15 @@ Do you want to switch to this account?</string>
     <string name="language">Language</string>
     <string name="language_change_x_description">The language has been changed to %1$s. Please restart the app to see the change</string>
     <string name="default_system">Default (System)</string>
-    <string name="weak_master_password">Weak Master Password</string>
-    <string name="weak_password_identified_use_a_strong_password_to_protect_your_account">Weak password identified. Use a strong password to protect your account. Are you sure you want to use a weak password?</string>
+    <string name="weak_master_password">Weak master password</string>
+    <string name="weak_password_identified_use_a_strong_password_to_protect_your_account">Anyone who gets a backup file can try to guess the master password. A longer password, or a passphrase of several random words, is much harder to guess.</string>
     <string name="weak">Weak</string>
     <string name="good">Good</string>
     <string name="strong">Strong</string>
-    <string name="check_known_data_breaches_for_this_password">Check known data breaches for this password</string>
-    <string name="exposed_master_password">Exposed Master Password</string>
-    <string name="password_found_in_a_data_breach_alert_description">Password found in a data breach. Use a unique password to protect your account. Are you sure you want to use an exposed password?</string>
-    <string name="weak_and_exposed_master_password">Weak and Exposed Master Password</string>
-    <string name="weak_password_identified_and_found_in_a_data_breach_alert_description">Weak password identified and found in a data breach. Use a strong and unique password to protect your account. Are you sure you want to use this password?</string>
+    <string name="exposed_master_password">Exposed master password</string>
+    <string name="password_found_in_a_data_breach_alert_description">Password found in a data breach. Use a unique password to protect your vault. Are you sure you want to use an exposed password?</string>
+    <string name="weak_and_exposed_master_password">Weak and exposed master password</string>
+    <string name="weak_password_identified_and_found_in_a_data_breach_alert_description">Weak password identified and found in a data breach. Use a strong and unique password to protect your vault. Are you sure you want to use this password?</string>
     <string name="there_are_no_items_that_match_the_search">There are no items that match the search</string>
     <string name="self_hosted">Self-hosted</string>
     <string name="region">Region</string>
@@ -1002,8 +1001,8 @@ Do you want to switch to this account?</string>
     <string name="check_out_the_passphrase_generator">Check out the passphrase generator</string>
     <string name="we_couldnt_verify_the_servers_certificate">We couldn’t verify the server’s certificate. The certificate chain or proxy settings on your device or your SecretDoor server may not be set up correctly.</string>
     <string name="copy_private_key">Copy private key</string>
-    <string name="login_credentials">Login Credentials</string>
-    <string name="autofill_options">Autofill Options</string>
+    <string name="login_credentials">Login credentials</string>
+    <string name="autofill_options">Autofill options</string>
     <string name="use_this_button_to_generate_a_new_unique_password">Use this button to generate a new unique password.</string>
     <string name="coachmark_1_of_3">1 OF 3</string>
     <string name="coachmark_2_of_3">2 OF 3</string>
@@ -1122,8 +1121,8 @@ Do you want to switch to this account?</string>
     <string name="trusted_by_you_learn_more">These are applications or browsers that SecretDoor does not trust by default, but you trust to perform passkey operations.</string>
     <string name="trusted_by_community_learn_more">These are applications not included in the Google Play Store, but SecretDoor trusts to perform passkey operations after community members use and report them as safe.</string>
     <string name="trusted_by_google_learn_more">These are applications Google considers safe and are available in Google’s Play Store.</string>
-    <string name="trusted_by_you">Trusted by You</string>
-    <string name="trusted_by_the_community">Trusted by the Community</string>
+    <string name="trusted_by_you">Trusted by you</string>
+    <string name="trusted_by_the_community">Trusted by the community</string>
     <string name="trusted_by_google">Trusted by Google</string>
     <string name="privileged_apps_description">To protect users from phishing attempts, by default, SecretDoor only completes passkey operations through applications or web browsers trusted by Google or the SecretDoor community.</string>
     <string name="about_privileged_applications">About privileged applications</string>
@@ -1540,4 +1539,8 @@ Do you want to switch to this account?</string>
     <string name="no_responsibility_text">SecretDoor is provided \"as is\", without warranty. The authors are not liable for any loss, or exposure or unauthorized access, of your personal data that results from using the app. Keep your own backups and protect your device, master password and exported files.</string>
     <string name="license_heading">License</string>
     <string name="license_text">SecretDoor is free software under the GNU General Public License v3. It is based on Bitwarden for Android and is not affiliated with or endorsed by Bitwarden Inc.</string>
+    <string name="data_breach_check">Data breach check</string>
+    <string name="the_password_could_not_be_checked">The password could not be checked. Make sure you are connected to the internet and try again.</string>
+    <string name="master_password_breach_check_explanation">Optional. Checks the master password you typed above and shows the result right away. Only the first 5 characters of a hash of the password are sent to Have I Been Pwned; the password never leaves your phone.</string>
+    <string name="use_anyway">Use anyway</string>
 </resources>

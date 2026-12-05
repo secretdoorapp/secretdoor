@@ -668,7 +668,6 @@ Soovid selle konto peale lülituda?</string>
     <string name="weak">Nõrk</string>
     <string name="good">Hea</string>
     <string name="strong">Tugev</string>
-    <string name="check_known_data_breaches_for_this_password">Otsi seda parooli teadaolevatest andmeleketest</string>
     <string name="exposed_master_password">Ülemparool on haavatav</string>
     <string name="password_found_in_a_data_breach_alert_description">Ülemparool on varasemalt lekkinud. Kasuta konto kaitsmiseks unikaalset parooli. Oled kindel, et soovid kasutada varem lekkinud parooli?</string>
     <string name="weak_and_exposed_master_password">Nõrk ja haavatav ülemparool</string>

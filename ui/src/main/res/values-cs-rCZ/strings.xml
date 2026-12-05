@@ -675,7 +675,6 @@ Chcete se přepnout na tento účet?</string>
     <string name="weak">Slabé</string>
     <string name="good">Dobré</string>
     <string name="strong">Silné</string>
-    <string name="check_known_data_breaches_for_this_password">Zkontrolovat heslo, zda nebylo odhaleno</string>
     <string name="exposed_master_password">Odhalené hlavní heslo</string>
     <string name="password_found_in_a_data_breach_alert_description">Heslo bylo nalezeno mezi odhalenými hesly. K zabezpečení Vašeho účtu používejte jedinečné heslo. Opravdu chcete používat odhalené heslo?</string>
     <string name="weak_and_exposed_master_password">Slabé a odhalené hlavní heslo</string>

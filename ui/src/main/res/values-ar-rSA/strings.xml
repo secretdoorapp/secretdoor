@@ -684,7 +684,6 @@
     <string name="weak">ضعيفة</string>
     <string name="good">جيدة</string>
     <string name="strong">قوية</string>
-    <string name="check_known_data_breaches_for_this_password">تحقق من خروقات البيانات المعروفة لكلمة المرور هذه</string>
     <string name="exposed_master_password">كلمة المرور الرئيسية مكشوفة</string>
     <string name="password_found_in_a_data_breach_alert_description">كلمة المرور موجودة في خرق البيانات. استخدم كلمة مرور فريدة لحماية حسابك. هل أنت متأكد من أنك تريد استخدام كلمة مرور مكشوفة؟</string>
     <string name="weak_and_exposed_master_password">كلمة المرور الرئيسية ضعيفة ومكشوفة</string>

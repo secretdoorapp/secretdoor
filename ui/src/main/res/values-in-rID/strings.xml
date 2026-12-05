@@ -664,7 +664,6 @@ Apakah Anda ingin beralih ke akun ini?</string>
     <string name="weak">Lemah</string>
     <string name="good">Baik</string>
     <string name="strong">Kuat</string>
-    <string name="check_known_data_breaches_for_this_password">Periksa pelanggaran data untuk sandi ini</string>
     <string name="exposed_master_password">Sandi Utama Terekspos</string>
     <string name="password_found_in_a_data_breach_alert_description">Sandi ditemukan dalam kebocoran data. Gunakan sandi unik untuk melindungi akun. Anda yakin ingin tetap menggunakan sandi yang terekspos?</string>
     <string name="weak_and_exposed_master_password">Sandi utama lemah dan terekspos</string>

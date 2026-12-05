@@ -3470,7 +3470,7 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
 
         // Opens the menu
         composeTestRule
-            .onNodeWithContentDescriptionAfterScroll(label = "No Folder. My folder")
+            .onNodeWithContentDescriptionAfterScroll(label = "No folder. My folder")
             .performClick()
 
         verify {
@@ -3493,7 +3493,7 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
             .assertIsFocused()
 
         composeTestRule
-            .onNodeWithContentDescriptionAfterScroll(label = "No Folder. My folder")
+            .onNodeWithContentDescriptionAfterScroll(label = "No folder. My folder")
             .performClick()
 
         composeTestRule
@@ -3507,7 +3507,7 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
         updateStateWithFolders()
 
         composeTestRule
-            .onNodeWithContentDescriptionAfterScroll(label = "No Folder. My folder")
+            .onNodeWithContentDescriptionAfterScroll(label = "No folder. My folder")
             .assertIsDisplayed()
 
         mutableStateFlow.update { currentState ->
@@ -5517,7 +5517,7 @@ class VaultAddEditScreenTest : BitwardenComposeTest() {
         private val DEFAULT_FOLDERS = listOf(
             VaultAddEditState.Folder(
                 id = null,
-                name = "No Folder",
+                name = "No folder",
             ),
             VaultAddEditState.Folder(
                 id = "mockFolderId-1",

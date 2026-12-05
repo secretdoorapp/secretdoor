@@ -668,7 +668,6 @@
     <string name="weak">දුර්වල</string>
     <string name="good">හොඳ</string>
     <string name="strong">ශක්තිමත්</string>
-    <string name="check_known_data_breaches_for_this_password">මෙම මුරපදය සඳහා දන්නා දත්ත කඩකිරීම් පරීක්ෂා කරන්න</string>
     <string name="exposed_master_password">හෙළි වූ ප්‍රධාන මුරපදය</string>
     <string name="password_found_in_a_data_breach_alert_description">දත්ත කඩකිරීමක මුරපදය හමු විය. ඔබගේ ගිණුම ආරක්ෂා කිරීමට අනන්‍ය මුරපදයක් භාවිතා කරන්න. ඔබට හෙළි වූ මුරපදයක් භාවිතා කිරීමට අවශ්‍ය බව විශ්වාසද?</string>
     <string name="weak_and_exposed_master_password">දුර්වල සහ හෙළි වූ ප්‍රධාන මුරපදය</string>

@@ -668,7 +668,6 @@
     <string name="weak">ضعیف</string>
     <string name="good">خوب</string>
     <string name="strong">قوی</string>
-    <string name="check_known_data_breaches_for_this_password">بررسی نشت‌های اطلاعاتی شناخته شده برای این کلمه عبور</string>
     <string name="exposed_master_password">کلمه عبور اصلی افشا شده است</string>
     <string name="password_found_in_a_data_breach_alert_description">کلمه عبور در یک نشت اطلاعاتی پیدا شده است. برای محافظت از حساب خود، از یک کلمه عبور منحصربه‌فرد استفاده کنید. آیا مطمئن هستید که می‌خواهید از یک کلمه عبور افشا شده استفاده کنید؟</string>
     <string name="weak_and_exposed_master_password">کلمه عبور اصلی ضعیف و افشا شده</string>

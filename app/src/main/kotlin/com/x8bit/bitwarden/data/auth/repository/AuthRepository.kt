@@ -76,12 +76,11 @@ interface AuthRepository :
     /**
      * Creates a new vault that exists only on this device, protected by the given
      * [masterPassword], and unlocks it. The optional [masterPasswordHint] is stored only on this
-     * device. No server is contacted unless [shouldCheckDataBreaches] is `true`.
+     * device. No server is contacted.
      */
     suspend fun createLocalVault(
         masterPassword: String,
         masterPasswordHint: String?,
-        shouldCheckDataBreaches: Boolean,
         isMasterPasswordStrong: Boolean,
     ): RegisterResult
 

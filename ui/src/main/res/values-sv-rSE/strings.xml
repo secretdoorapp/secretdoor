@@ -668,7 +668,6 @@ Vill du byta till detta konto?</string>
     <string name="weak">Svagt</string>
     <string name="good">Bra</string>
     <string name="strong">Starkt</string>
-    <string name="check_known_data_breaches_for_this_password">Kontrollera kända dataintrång för detta lösenord</string>
     <string name="exposed_master_password">Huvudlösenordet har exponerats</string>
     <string name="password_found_in_a_data_breach_alert_description">Lösenordet avslöjades vid ett dataintrång. Använd ett unikt lösenord för att skydda ditt konto. Är du säker på att du vill använda ett lösenord som avslöjats?</string>
     <string name="weak_and_exposed_master_password">Huvudlösenordet är svagt och har exponerats</string>

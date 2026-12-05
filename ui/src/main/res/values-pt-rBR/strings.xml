@@ -667,7 +667,6 @@ Deseja trocar para esta conta?</string>
     <string name="weak">Fraca</string>
     <string name="good">Boa</string>
     <string name="strong">Forte</string>
-    <string name="check_known_data_breaches_for_this_password">Conferir se esta senha vazou ao público</string>
     <string name="exposed_master_password">Senha principal exposta</string>
     <string name="password_found_in_a_data_breach_alert_description">Senha encontrada em um vazamento de dados. Use uma senha única para proteger sua conta. Tem certeza de que deseja usar uma senha exposta?</string>
     <string name="weak_and_exposed_master_password">Senha principal fraca e comprometida</string>

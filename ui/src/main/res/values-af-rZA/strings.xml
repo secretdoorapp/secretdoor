@@ -668,7 +668,6 @@ Wil u na die rekening omskakel?</string>
     <string name="weak">Swak</string>
     <string name="good">Goed</string>
     <string name="strong">Sterk</string>
-    <string name="check_known_data_breaches_for_this_password">Ondersoek bekende data lekkasies vir dié wagwoord</string>
     <string name="exposed_master_password">Blootgestelde Hoofwagwoord</string>
     <string name="password_found_in_a_data_breach_alert_description">Dié wagwoord was in data lekkasie gevind. Gebruik \'n unieke wagwoord om jou rekening te beskerm. Is jy seker dat jy \'n blootgestelde wagwoord wil gebruik?</string>
     <string name="weak_and_exposed_master_password">Swak en Blootgestelde Hoofwagwoord</string>

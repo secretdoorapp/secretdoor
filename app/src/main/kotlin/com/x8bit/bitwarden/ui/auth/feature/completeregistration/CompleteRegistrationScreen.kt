@@ -52,7 +52,6 @@ import com.bitwarden.ui.platform.components.snackbar.BitwardenSnackbarHost
 import com.bitwarden.ui.platform.components.snackbar.model.BitwardenSnackbarData
 import com.bitwarden.ui.platform.components.snackbar.model.rememberBitwardenSnackbarHostState
 import com.bitwarden.ui.platform.components.text.BitwardenClickableText
-import com.bitwarden.ui.platform.components.toggle.BitwardenSwitch
 import com.bitwarden.ui.platform.components.util.rememberVectorPainter
 import com.bitwarden.ui.platform.composition.LocalIntentManager
 import com.bitwarden.ui.platform.manager.IntentManager
@@ -118,13 +117,13 @@ fun CompleteRegistrationScreen(
             )
         }
 
-        is CompleteRegistrationDialog.HaveIBeenPwned -> {
+        is CompleteRegistrationDialog.ConfirmRiskyPassword -> {
             BitwardenTwoButtonDialog(
                 title = dialog.title(),
                 message = dialog.message(),
-                confirmButtonText = stringResource(id = BitwardenString.yes),
-                dismissButtonText = stringResource(id = BitwardenString.no),
-                onConfirmClick = handler.onContinueWithBreachedPasswordClick,
+                confirmButtonText = stringResource(id = BitwardenString.use_anyway),
+                dismissButtonText = stringResource(id = BitwardenString.cancel),
+                onConfirmClick = handler.onContinueWithRiskyPasswordClick,
                 onDismissClick = handler.onDismissErrorDialog,
                 onDismissRequest = handler.onDismissErrorDialog,
             )
@@ -132,6 +131,10 @@ fun CompleteRegistrationScreen(
 
         CompleteRegistrationDialog.Loading -> {
             BitwardenLoadingDialog(text = stringResource(id = BitwardenString.create_vault))
+        }
+
+        CompleteRegistrationDialog.CheckingPassword -> {
+            BitwardenLoadingDialog(text = stringResource(id = BitwardenString.loading))
         }
 
         CompleteRegistrationDialog.RestoreMasterPassword -> {
@@ -188,7 +191,6 @@ fun CompleteRegistrationScreen(
                 passwordStrengthState = state.passwordStrengthState,
                 confirmPasswordInput = state.confirmPasswordInput,
                 passwordHintInput = state.passwordHintInput,
-                isCheckDataBreachesToggled = state.isCheckDataBreachesToggled,
                 handler = handler,
                 nextButtonEnabled = state.validSubmissionReady,
                 callToActionText = stringResource(BitwardenString.create_vault),
@@ -208,7 +210,6 @@ private fun CompleteRegistrationContent(
     passwordStrengthState: PasswordStrengthState,
     confirmPasswordInput: String,
     passwordHintInput: String,
-    isCheckDataBreachesToggled: Boolean,
     nextButtonEnabled: Boolean,
     minimumPasswordLength: Int,
     callToActionText: String,
@@ -315,16 +316,24 @@ private fun CompleteRegistrationContent(
                 .standardHorizontalMargin(),
         )
         Spacer(modifier = Modifier.height(height = 8.dp))
-        BitwardenSwitch(
-            label = stringResource(
-                id = BitwardenString.check_known_data_breaches_for_this_password,
-            ),
-            isChecked = isCheckDataBreachesToggled,
-            onCheckedChange = handler.onCheckDataBreachesToggle,
-            cardStyle = CardStyle.Full,
+        BitwardenOutlinedButton(
+            label = stringResource(id = BitwardenString.check_password_for_data_breaches),
+            isEnabled = passwordInput.isNotEmpty(),
+            onClick = handler.onCheckDataBreachesClick,
             modifier = Modifier
-                .testTag("CheckExposedMasterPasswordToggle")
+                .testTag("CheckExposedMasterPasswordButton")
+                .fillMaxWidth()
                 .standardHorizontalMargin(),
+        )
+        Spacer(modifier = Modifier.height(height = 8.dp))
+        Text(
+            text = stringResource(id = BitwardenString.master_password_breach_check_explanation),
+            style = BitwardenTheme.typography.bodySmall,
+            color = BitwardenTheme.colorScheme.text.secondary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .standardHorizontalMargin()
+                .padding(horizontal = 16.dp),
         )
         Spacer(modifier = Modifier.height(height = 16.dp))
         BitwardenFilledButton(
@@ -416,15 +425,14 @@ private fun CompleteRegistrationContentOldUI_preview() {
             passwordStrengthState = PasswordStrengthState.WEAK_3,
             confirmPasswordInput = "consequat",
             passwordHintInput = "dissentiunt",
-            isCheckDataBreachesToggled = false,
             handler = CompleteRegistrationHandler(
                 onDismissErrorDialog = {},
-                onContinueWithBreachedPasswordClick = {},
+                onContinueWithRiskyPasswordClick = {},
                 onBackClick = {},
                 onPasswordInputChange = {},
                 onConfirmPasswordInputChange = {},
                 onPasswordHintChange = {},
-                onCheckDataBreachesToggle = {},
+                onCheckDataBreachesClick = {},
                 onLearnToPreventLockout = {},
                 onMakeStrongPassword = {},
                 onCallToAction = {},

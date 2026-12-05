@@ -19,9 +19,9 @@ import androidx.compose.ui.test.performTextInput
 import com.bitwarden.core.data.repository.util.bufferedMutableSharedFlow
 import com.bitwarden.ui.platform.manager.IntentManager
 import com.bitwarden.ui.util.asText
-import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.CheckDataBreachesToggle
+import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.CheckDataBreachesClick
 import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.ConfirmPasswordInputChange
-import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.ContinueWithBreachedPasswordClick
+import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.ContinueWithRiskyPasswordClick
 import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.ErrorDialogDismiss
 import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.PasswordHintChange
 import com.x8bit.bitwarden.ui.auth.feature.completeregistration.CompleteRegistrationAction.PasswordInputChange
@@ -80,12 +80,13 @@ class CompleteRegistrationScreenTest : BitwardenComposeTest() {
     }
 
     @Test
-    fun `check data breaches click should send CheckDataBreachesToggle action`() {
+    fun `check data breaches click should send CheckDataBreachesClick action`() {
+        mutableStateFlow.update { it.copy(passwordInput = TEST_INPUT) }
         composeTestRule
-            .onNodeWithText("Check known data breaches for this password")
+            .onNodeWithText("Check password for data breaches")
             .performScrollTo()
             .performClick()
-        verify { viewModel.trySendAction(CheckDataBreachesToggle(false)) }
+        verify { viewModel.trySendAction(CheckDataBreachesClick) }
     }
 
     @Test
@@ -134,27 +135,27 @@ class CompleteRegistrationScreenTest : BitwardenComposeTest() {
     }
 
     @Test
-    fun `clicking No on the HIBP dialog should send ErrorDialogDismiss action`() {
+    fun `clicking Cancel on the warning dialog should send ErrorDialogDismiss action`() {
         mutableStateFlow.update {
-            it.copy(dialog = createHaveIBeenPwned())
+            it.copy(dialog = createConfirmRiskyPassword())
         }
         composeTestRule
-            .onAllNodesWithText("No")
+            .onAllNodesWithText("Cancel")
             .filterToOne(hasAnyAncestor(isDialog()))
             .performClick()
         verify { viewModel.trySendAction(ErrorDialogDismiss) }
     }
 
     @Test
-    fun `clicking Yes on the HIBP dialog should send ContinueWithBreachedPasswordClick action`() {
+    fun `clicking Use anyway on the warning dialog should send ContinueWithRiskyPasswordClick action`() {
         mutableStateFlow.update {
-            it.copy(dialog = createHaveIBeenPwned())
+            it.copy(dialog = createConfirmRiskyPassword())
         }
         composeTestRule
-            .onAllNodesWithText("Yes")
+            .onAllNodesWithText("Use anyway")
             .filterToOne(hasAnyAncestor(isDialog()))
             .performClick()
-        verify { viewModel.trySendAction(ContinueWithBreachedPasswordClick) }
+        verify { viewModel.trySendAction(ContinueWithRiskyPasswordClick) }
     }
 
     @Test
@@ -332,7 +333,7 @@ class CompleteRegistrationScreenTest : BitwardenComposeTest() {
             passwordInput = "",
             confirmPasswordInput = "",
             passwordHintInput = "",
-            isCheckDataBreachesToggled = true,
+            exposedPassword = null,
             dialog = null,
             passwordStrengthState = PasswordStrengthState.NONE,
             minimumPasswordLength = 12,

@@ -668,7 +668,6 @@
     <string name="weak">வலுவற்ற</string>
     <string name="good">நல்ல</string>
     <string name="strong">வலுவான</string>
-    <string name="check_known_data_breaches_for_this_password">இந்த கடவுச்சொல்லுக்கான அறியப்பட்ட தரவு மீறல்களைச் சரிபார்க்கவும்</string>
     <string name="exposed_master_password">வெளிப்படுத்தப்பட்ட முதன்மை கடவுச்சொல்</string>
     <string name="password_found_in_a_data_breach_alert_description">கடவுச்சொல் ஒரு தரவு மீறலில் கண்டறியப்பட்டது. உங்கள் கணக்கைப் பாதுகாக்க ஒரு தனிப்பட்ட கடவுச்சொல்லைப் பயன்படுத்தவும். வெளிப்படுத்தப்பட்ட கடவுச்சொல்லைப் பயன்படுத்த நீங்கள் உறுதியாக உள்ளீர்களா?</string>
     <string name="weak_and_exposed_master_password">பலவீனமான மற்றும் வெளிப்படுத்தப்பட்ட முதன்மை கடவுச்சொல்</string>

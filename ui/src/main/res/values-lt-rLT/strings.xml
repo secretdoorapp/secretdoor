@@ -676,7 +676,6 @@ Ar norite pereiti prie šios paskyros?</string>
     <string name="weak">Silpnas</string>
     <string name="good">Geras</string>
     <string name="strong">Stiprus</string>
-    <string name="check_known_data_breaches_for_this_password">Patikrinkite žinomus šio slaptažodžio duomenų pažeidimus</string>
     <string name="exposed_master_password">Atskleistas pagrindinis slaptažodis</string>
     <string name="password_found_in_a_data_breach_alert_description">Slaptažodis rastas duomenų pažeidimo metu. Norėdami apsaugoti paskyrą, naudokite unikalų slaptažodį. Ar tikrai norite naudoti atvirą slaptažodį?</string>
     <string name="weak_and_exposed_master_password">Silpnas ir atskleistas pagrindinis slaptažodis</string>

@@ -668,7 +668,6 @@ seleccione Agregar TOTP para almacenar la clave de forma segura</string>
     <string name="weak">Débil</string>
     <string name="good">Bueno</string>
     <string name="strong">Fuerte</string>
-    <string name="check_known_data_breaches_for_this_password">Comprobar filtración de datos conocidos para esta contraseña</string>
     <string name="exposed_master_password">Contraseña maestra comprometida</string>
     <string name="password_found_in_a_data_breach_alert_description">Contraseña encontrada en una violación de datos. Utilice una contraseña única para proteger su cuenta. ¿Está seguro de que desea utilizar una contraseña comprometida?</string>
     <string name="weak_and_exposed_master_password">Contraseña maestra débil y comprometida</string>

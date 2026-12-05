@@ -664,7 +664,6 @@
     <string name="weak">약함</string>
     <string name="good">좋음</string>
     <string name="strong">강함</string>
-    <string name="check_known_data_breaches_for_this_password">이 비밀번호에 대한 알려진 데이터 유출 확인</string>
     <string name="exposed_master_password">마스터 비밀번호 노출됨</string>
     <string name="password_found_in_a_data_breach_alert_description">노출된 비밀번호입니다. 계정을 보호하려면 강력한 비밀번호를 사용하세요. 유출된 비밀번호를 정말로 사용하시겠습니까?</string>
     <string name="weak_and_exposed_master_password">마스터 비밀번호 약함 및 노출됨</string>

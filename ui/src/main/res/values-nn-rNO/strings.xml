@@ -668,7 +668,6 @@ Vil du bytte til denne kontoen?</string>
     <string name="weak">Svak</string>
     <string name="good">Bra</string>
     <string name="strong">Sterk</string>
-    <string name="check_known_data_breaches_for_this_password">Sjekk kjende datalekkasjar for dette passordet</string>
     <string name="exposed_master_password">Eksponert hovudpassord</string>
     <string name="password_found_in_a_data_breach_alert_description">Passord funne i ei datalekkasje. Bruk eit unikt passord for å beskytte kontoen din. Er du sikker på at du vil bruke eit eksponert passord?</string>
     <string name="weak_and_exposed_master_password">Svakt og eksponert hovudpassord</string>

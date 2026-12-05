@@ -668,7 +668,6 @@ Skift til denne konto?</string>
     <string name="weak">Svag</string>
     <string name="good">God</string>
     <string name="strong">Stærk</string>
-    <string name="check_known_data_breaches_for_this_password">Tjek kendte datalæk for denne adgangskode</string>
     <string name="exposed_master_password">Kompromitteret hovedadgangskode</string>
     <string name="password_found_in_a_data_breach_alert_description">Adgangskode fundet i datalæk. Brug en unik adgangskode til beskyttelse af kontoen. Sikker på, at en kompromitteret adgangskode skal bruges?</string>
     <string name="weak_and_exposed_master_password">Svag eller kompromitteret hovedadgangskode</string>

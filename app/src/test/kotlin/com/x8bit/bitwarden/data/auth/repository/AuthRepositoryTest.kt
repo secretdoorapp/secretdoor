@@ -495,49 +495,11 @@ class AuthRepositoryTest {
     }
 
     @Test
-    fun `createLocalVault check data breaches found and strong password should return DataBreachFound`() =
-        runTest {
-            coEvery {
-                haveIBeenPwnedService.hasPasswordBeenBreached(PASSWORD)
-            } returns true.asSuccess()
-
-            val result = repository.createLocalVault(
-                masterPassword = PASSWORD,
-                masterPasswordHint = null,
-                shouldCheckDataBreaches = true,
-                isMasterPasswordStrong = true,
-            )
-
-            assertEquals(RegisterResult.DataBreachFound, result)
-            fakeAuthDiskSource.assertUserState(userState = null)
-        }
-
-    @Suppress("MaxLineLength")
-    @Test
-    fun `createLocalVault check data breaches found and weak password should return DataBreachAndWeakPassword`() =
-        runTest {
-            coEvery {
-                haveIBeenPwnedService.hasPasswordBeenBreached(PASSWORD)
-            } returns true.asSuccess()
-
-            val result = repository.createLocalVault(
-                masterPassword = PASSWORD,
-                masterPasswordHint = null,
-                shouldCheckDataBreaches = true,
-                isMasterPasswordStrong = false,
-            )
-
-            assertEquals(RegisterResult.DataBreachAndWeakPassword, result)
-            fakeAuthDiskSource.assertUserState(userState = null)
-        }
-
-    @Test
-    fun `createLocalVault without data breach check and weak password should return WeakPassword`() =
+    fun `createLocalVault with weak password should return WeakPassword and not use the network`() =
         runTest {
             val result = repository.createLocalVault(
                 masterPassword = PASSWORD,
                 masterPasswordHint = null,
-                shouldCheckDataBreaches = false,
                 isMasterPasswordStrong = false,
             )
 
@@ -559,7 +521,6 @@ class AuthRepositoryTest {
         val result = repository.createLocalVault(
             masterPassword = PASSWORD,
             masterPasswordHint = null,
-            shouldCheckDataBreaches = false,
             isMasterPasswordStrong = true,
         )
 
@@ -595,7 +556,6 @@ class AuthRepositoryTest {
             val result = repository.createLocalVault(
                 masterPassword = PASSWORD,
                 masterPasswordHint = "hint",
-                shouldCheckDataBreaches = false,
                 isMasterPasswordStrong = true,
             )
 
@@ -695,7 +655,6 @@ class AuthRepositoryTest {
             val result = repository.createLocalVault(
                 masterPassword = PASSWORD,
                 masterPasswordHint = null,
-                shouldCheckDataBreaches = false,
                 isMasterPasswordStrong = true,
             )
 
@@ -726,7 +685,6 @@ class AuthRepositoryTest {
         val result = repository.createLocalVault(
             masterPassword = PASSWORD,
             masterPasswordHint = null,
-            shouldCheckDataBreaches = false,
             isMasterPasswordStrong = true,
         )
 

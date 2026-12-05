@@ -668,7 +668,6 @@
     <string name="weak">Алсыз</string>
     <string name="good">Жакшы</string>
     <string name="strong">Күчтүү</string>
-    <string name="check_known_data_breaches_for_this_password">Бул сырсөз үчүн белгилүү маалымат бузууларын текшерүү</string>
     <string name="exposed_master_password">Ачыкка чыккан Башкы Сырсөз</string>
     <string name="password_found_in_a_data_breach_alert_description">Сырсөз маалымат бузуудан табылды. Аккаунтуңузду коргоо үчүн уникалдуу сырсөздү колдонуңуз. Ачыкка чыккан сырсөздү колдонгуңуз келгенине ишенесизби?</string>
     <string name="weak_and_exposed_master_password">Алсыз жана Ачыкка чыккан Башкы Сырсөз</string>

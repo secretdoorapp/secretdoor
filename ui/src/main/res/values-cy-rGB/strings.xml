@@ -684,7 +684,6 @@ Ydych chi am newid i\'r cyfrif hwn?</string>
     <string name="weak">Gwan</string>
     <string name="good">Da</string>
     <string name="strong">Cryf</string>
-    <string name="check_known_data_breaches_for_this_password">Chwilio am achosion o ddatgelu data sy\'n cynnwys y cyfrinair hwn</string>
     <string name="exposed_master_password">Prif gyfrinair wedi\'i ddatgelu</string>
     <string name="password_found_in_a_data_breach_alert_description">Cafodd y cyfrinair ei ganfod mewn achos o ddatgelu data. Defnyddiwch gyfrinair unigryw i ddiogelu eich cyfrif. Ydych chi wir eisiau defnyddio cyfrinair sydd wedi\'i ddatgelu?</string>
     <string name="weak_and_exposed_master_password">Prif gyfrinair gwan ac wedi\'i ddatgelu</string>

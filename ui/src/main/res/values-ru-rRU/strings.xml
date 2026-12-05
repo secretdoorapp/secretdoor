@@ -676,7 +676,6 @@
     <string name="weak">Слабый</string>
     <string name="good">Хороший</string>
     <string name="strong">Сильный</string>
-    <string name="check_known_data_breaches_for_this_password">Проверять известные случаи утечки данных для этого пароля</string>
     <string name="exposed_master_password">Мастер-пароль скомпрометирован</string>
     <string name="password_found_in_a_data_breach_alert_description">Пароль найден в утечке данных. Используйте уникальный пароль для защиты вашего аккаунта. Вы уверены, что хотите использовать скомпрометированный пароль?</string>
     <string name="weak_and_exposed_master_password">Слабый и скомпрометированный мастер-пароль</string>

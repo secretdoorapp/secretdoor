@@ -355,22 +355,8 @@ internal class AuthRepositoryImpl(
     override suspend fun createLocalVault(
         masterPassword: String,
         masterPasswordHint: String?,
-        shouldCheckDataBreaches: Boolean,
         isMasterPasswordStrong: Boolean,
     ): RegisterResult {
-        if (shouldCheckDataBreaches) {
-            haveIBeenPwnedService
-                .hasPasswordBeenBreached(password = masterPassword)
-                .onSuccess { foundDataBreaches ->
-                    if (foundDataBreaches) {
-                        return if (isMasterPasswordStrong) {
-                            RegisterResult.DataBreachFound
-                        } else {
-                            RegisterResult.DataBreachAndWeakPassword
-                        }
-                    }
-                }
-        }
         if (!isMasterPasswordStrong) {
             return RegisterResult.WeakPassword
         }

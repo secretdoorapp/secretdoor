@@ -539,7 +539,7 @@ class SearchScreenTest : BitwardenComposeTest() {
         mutableStateFlow.update {
             it.copy(searchType = SearchTypeData.Vault.NoFolder)
         }
-        composeTestRule.onNodeWithText(text = "Search No Folder").assertIsDisplayed()
+        composeTestRule.onNodeWithText(text = "Search No folder").assertIsDisplayed()
 
 
         mutableStateFlow.update {

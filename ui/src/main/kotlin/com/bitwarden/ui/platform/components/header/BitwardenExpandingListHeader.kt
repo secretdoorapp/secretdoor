@@ -14,8 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.bitwarden.ui.platform.theme.BitwardenTheme
@@ -55,8 +53,8 @@ fun BitwardenExpandingListHeader(
         modifier = modifier,
     ) {
         Text(
-            text = label.toUpperCase(locale = LocalLocale.current),
-            style = BitwardenTheme.typography.eyebrowMedium,
+            text = label,
+            style = BitwardenTheme.typography.titleMedium,
             color = BitwardenTheme.colorScheme.text.secondary,
             modifier = Modifier.weight(weight = 1f),
         )

@@ -668,7 +668,6 @@
     <string name="weak">బలహీనమైన</string>
     <string name="good">మంచి</string>
     <string name="strong">బలమైన</string>
-    <string name="check_known_data_breaches_for_this_password">ఈ పాస్వర్డ్ కోసం తెలిసిన డేటా ఉల్లంఘనలను తనిఖీ చేయండి</string>
     <string name="exposed_master_password">బయటపడిన మాస్టర్ పాస్వర్డ్</string>
     <string name="password_found_in_a_data_breach_alert_description">డేటా ఉల్లంఘనలో పాస్వర్డ్ కనుగొనబడింది. మీ ఖాతాను రక్షించడానికి ప్రత్యేక పాస్వర్డ్ ఉపయోగించండి. మీరు ఖచ్చితంగా బయటపడిన పాస్వర్డ్ ఉపయోగించాలనుకుంటున్నారా?</string>
     <string name="weak_and_exposed_master_password">బలహీనమైన మరియు బయటపడిన మాస్టర్ పాస్వర్డ్</string>

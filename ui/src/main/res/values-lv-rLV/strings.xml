@@ -672,7 +672,6 @@ Vai pārslēgties uz šo kontu?</string>
     <string name="weak">Vāja</string>
     <string name="good">Laba</string>
     <string name="strong">Spēcīga</string>
-    <string name="check_known_data_breaches_for_this_password">Meklēt šo paroli zināmās datu noplūdēs</string>
     <string name="exposed_master_password">Noplūdusi galvenā parole</string>
     <string name="password_found_in_a_data_breach_alert_description">Parole atrasta datu noplūdē. Jāizmanto neatkārtojama parole, lai aizsargātu savu kontu. Vai tiešām izmantot noplūdušu paroli?</string>
     <string name="weak_and_exposed_master_password">Vāja un noplūdusi galvenā parole</string>

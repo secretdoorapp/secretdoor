@@ -664,7 +664,6 @@
     <string name="weak">弱</string>
     <string name="good">良好</string>
     <string name="strong">强</string>
-    <string name="check_known_data_breaches_for_this_password">检查已知的数据泄露是否包含此密码</string>
     <string name="exposed_master_password">已暴露的主密码</string>
     <string name="password_found_in_a_data_breach_alert_description">密码在数据泄露中被发现。请使用一个唯一的密码以保护您的账户。确定要使用已暴露的密码吗？</string>
     <string name="weak_and_exposed_master_password">弱且已暴露的主密码</string>

@@ -56,7 +56,7 @@ class CipherViewExtensionsTest {
 
     private val resourceManager: ResourceManager = mockk {
         every { getString(BitwardenString.clone) } returns "Clone"
-        every { getString(BitwardenString.folder_none) } returns "No Folder"
+        every { getString(BitwardenString.folder_none) } returns "No folder"
     }
 
     @BeforeEach
@@ -1052,7 +1052,7 @@ private val DEFAULT_PASSPORT_CIPHER_VIEW: CipherView = DEFAULT_BASE_CIPHER_VIEW.
 private const val TEST_ID = "testID"
 private val NO_FOLDER_ITEM = VaultAddEditState.Folder(
     id = null,
-    name = "No Folder",
+    name = "No folder",
 )
 private val MOCK_FOLDER_ITEM = VaultAddEditState.Folder(
     id = "mockId-1",

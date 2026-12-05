@@ -1,0 +1,2 @@
+- Check a new master password for data breaches with a button that shows the result
+- Clearer wording and consistent capitalization

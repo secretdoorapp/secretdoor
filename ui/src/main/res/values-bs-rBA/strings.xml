@@ -671,7 +671,6 @@ Skeniranje će biti izvršeno automatski.</string>
     <string name="weak">Slabo</string>
     <string name="good">Dobro</string>
     <string name="strong">Jako</string>
-    <string name="check_known_data_breaches_for_this_password">Provjeri da li postoji kompromitovana baza podataka povezana sa ovom lozinkom</string>
     <string name="exposed_master_password">Glavna lozinka je kompromitovana</string>
     <string name="password_found_in_a_data_breach_alert_description">Lozinka je pronađena u bazama podataka koje su provaljene. Koristite jedinstvenu lozinku da zaštitite vaš račun. Da li ste sigurni da želite koritstiti već kompromitovanu lozinku?</string>
     <string name="weak_and_exposed_master_password">Slaba i kompromitovana glavna lozinka</string>

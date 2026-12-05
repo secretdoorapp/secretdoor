@@ -666,7 +666,6 @@ Kontu honetara aldatu nahi duzu?</string>
     <string name="weak">Ahula</string>
     <string name="good">Ona</string>
     <string name="strong">Sendoa</string>
-    <string name="check_known_data_breaches_for_this_password">Behatu ezagunak diren datu- urraketak pasahitz honentzat</string>
     <string name="exposed_master_password">Agerian utzitako pasahitz nagusia</string>
     <string name="password_found_in_a_data_breach_alert_description">Pasahitza datu-urraketa batean aurkitu da. Erabil ezazu beste inon erabili ez duzun pasahitz bat zure kontua babesteko. Ziur zaude agerian utzitako pasahitz bat erabili nahi duzula?</string>
     <string name="weak_and_exposed_master_password">Agerian utzitako pasahitz nagusia, ahula</string>
