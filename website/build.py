@@ -23,6 +23,7 @@ SITE = "https://secretdoor.fyi"
 GITHUB = "https://github.com/secretdoorapp/secretdoor"
 CONTACT = "contact@secretdoor.fyi"
 PLAY = "https://play.google.com/store/apps/details?id=app.secretdoor"
+APP_STORE = "https://apps.apple.com/app/secretdoor-password-vault/id6842082862"
 
 # --------------------------------------------------------------------------- Markdown
 
@@ -272,6 +273,7 @@ def home():
           encrypted on your device. No account. No server. No sync service. No tracking.</p>
         <p class="actions">
           <a class="btn primary" href="%(play)s" rel="noopener">Get it on Google Play</a>
+          <a class="btn primary" href="%(app_store)s" rel="noopener">Get it on the App Store</a>
           <a class="btn" href="/manual/">Read the manual</a>
           <a class="btn ghost" href="%(github)s" rel="noopener">Source code</a>
         </p>
@@ -362,7 +364,7 @@ def home():
         <p class="lead" style="margin:0 auto">Free and open source. No account needed.</p>
         <div class="badges">
           <a class="badge live" href="%(play)s" rel="noopener"><small>Android</small>Get it on Google Play</a>
-          <div class="badge"><small>iPhone</small>App Store link to follow</div>
+          <a class="badge live" href="%(app_store)s" rel="noopener"><small>iPhone</small>Download on the App Store</a>
         </div>
         <p class="actions" style="justify-content:center">
           <a class="btn" href="%(github)s" rel="noopener">Read the source code</a>
@@ -373,6 +375,7 @@ def home():
     """ % {
         "github": GITHUB,
         "play": PLAY,
+        "app_store": APP_STORE,
         "c1": card("lock", "Local only", "Your vault lives on your phone and nowhere else. There is nothing to sign in to and no company that holds a copy of your data."),
         "c2": card("shield", "Strongly encrypted", "A key only your master password can unlock, using Argon2id and AES-256 through the audited Bitwarden SDK.", True),
         "c3": card("backup", "Backups you control", "Save an encrypted backup file anywhere, or schedule daily or weekly backups to a file or cloud folder you choose, such as Google Drive."),

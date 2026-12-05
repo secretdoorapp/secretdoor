@@ -32,7 +32,7 @@ characters of the SHA-1 hash of the password to
 [Have I Been Pwned](https://haveibeenpwned.com/API/v3#PwnedPasswords). The service answers with
 a list of hash endings, and the comparison happens on your phone. Your password is never sent.
 
-On iPhone, this check is available from version 1.0.3, and it is the app's only network request.
+On iPhone, it is the app's only network request.
 
 ### Passkeys for apps (Android only)
 
@@ -74,9 +74,10 @@ service and never reads what is on your screen.
 | --- | --- |
 | Face ID | Unlock with Face ID if you turn it on. |
 
-SecretDoor can also act as an iOS **AutoFill** provider. You switch it on in the iPhone's Settings,
+SecretDoor can also act as an iOS **AutoFill** provider for passwords and passkeys. You switch it on in the iPhone's Settings,
 and you can switch it off there at any time. If you turn on "Suggest logins above the keyboard" in
-SecretDoor, iOS receives the usernames and websites of the unlocked vault, never passwords.
+SecretDoor, iOS receives the usernames and websites of the unlocked vault, and for passkeys also the identifiers
+needed to offer them, never passwords or private keys.
 
 ## Your data and the law
 
