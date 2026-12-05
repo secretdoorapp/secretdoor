@@ -341,9 +341,10 @@ def home():
       <div class="panel">
         <h2>What leaves your phone?</h2>
         <p>Almost nothing. SecretDoor has no analytics and no crash reporting, and it never
-          downloads website icons, because that would tell a server which sites you use. The only
-          optional network use is a breach check for a new master password. It is off by default and
-          sends just the first five characters of a hash, never the password.</p>
+          downloads website icons, because that would tell a server which sites you use. You can
+          choose to check a new master password or a login against known data breaches; only the
+          first five characters of a hash are sent, never the password. On Android, using a passkey
+          in an app also asks Google to confirm that the app belongs to the website.</p>
         <p><a href="/privacy/">Read the full privacy policy &rarr;</a></p>
       </div>
       <div class="panel hot">
@@ -361,7 +362,7 @@ def home():
         <p class="lead" style="margin:0 auto">Free and open source. No account needed.</p>
         <div class="badges">
           <a class="badge live" href="%(play)s" rel="noopener"><small>Android</small>Get it on Google Play</a>
-          <div class="badge"><small>iPhone</small>May follow</div>
+          <div class="badge"><small>iPhone</small>App Store link to follow</div>
         </div>
         <p class="actions" style="justify-content:center">
           <a class="btn" href="%(github)s" rel="noopener">Read the source code</a>
@@ -384,9 +385,8 @@ def home():
         "s4": shot("backup.webp", "The Backup screen", "Backups you control"),
     }
     page("/", "SecretDoor", body,
-         "SecretDoor is an offline password manager for Android, with an iPhone version that may be "
-         "coming soon. Your vault is encrypted on your device, with no account, no server and no "
-         "tracking.", wide=True)
+         "SecretDoor is an offline password manager for Android and iPhone. Your vault is "
+         "encrypted on your device, with no account, no server and no tracking.", wide=True)
 
 
 MANUAL_TOPICS = [
@@ -435,8 +435,8 @@ def manual_index():
     <article class="doc">
       <h1>SecretDoor manual</h1>
       <p class="lead">Everything you need to know to use SecretDoor, from creating your vault to
-        backing it up. The screenshots are from the Android app, which is the version available now.
-        An iPhone version may be coming soon.</p>
+        backing it up. The screenshots and steps are for the Android app; the iPhone app differs
+        in places.</p>
 
       <nav class="toc" aria-label="On this page">
         <strong>On this page</strong>
