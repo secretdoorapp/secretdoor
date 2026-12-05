@@ -3,6 +3,8 @@ import SwiftUI
 /// "Check password for data breaches", as on Android.
 struct BreachCheckButton: View {
     let password: String
+    /// Told the checked password and how often it was found.
+    var onResult: ((String, Int) -> Void)?
     @State private var isChecking = false
     @State private var result: String?
 
@@ -34,6 +36,7 @@ struct BreachCheckButton: View {
             defer { isChecking = false }
             do {
                 let count = try await BreachChecker.count(of: password)
+                onResult?(password, count)
                 if count == 0 {
                     result = String(localized: "This password was not found in any known data breaches. It should be safe to use.")
                 } else if count == 1 {

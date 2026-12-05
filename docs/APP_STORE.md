@@ -82,7 +82,7 @@ Been Pwned. That cannot identify the password or the user.
   Face ID and PIN unlock are optional and are turned on in Settings > Account security. The app
   is free software (GPLv3) with an App Store distribution permission (see LICENSE).
   New in 1.0.3: an optional data breach check. Open a login and tap "Check password for data
-  breaches", or turn on "Check known data breaches for this password" when creating a vault. Only
+  breaches"; the same button is on the screen for creating a vault. Only
   the first 5 characters of the password's SHA-1 hash are sent to api.pwnedpasswords.com (Have I
   Been Pwned), and the comparison happens on the device. Nothing is sent unless the user asks.
 
