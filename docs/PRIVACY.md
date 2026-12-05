@@ -34,9 +34,13 @@ a list of hash endings, and the comparison happens on your phone. Your password 
 
 On iPhone, this check is available from version 1.0.3, and it is the app's only network request.
 
-### Passkeys for apps (Android only)
+### Passkeys
 
-When an app (not a browser) asks you to create or use a passkey, SecretDoor asks Google's
+On iPhone, from version 1.1.0, websites and apps can save a passkey in SecretDoor and sign in with
+it through AutoFill. Passkeys are stored encrypted in your vault, and SecretDoor on iPhone makes no
+network request for them.
+
+On Android, when an app (not a browser) asks you to create or use a passkey, SecretDoor asks Google's
 [Digital Asset Links](https://developers.google.com/digital-asset-links) service whether the app
 belongs to the website. Only the website, the app's package name and its signing certificate
 fingerprint are sent. No vault data is included. The Android app refuses every network connection
@@ -76,7 +80,9 @@ service and never reads what is on your screen.
 
 SecretDoor can also act as an iOS **AutoFill** provider. You switch it on in the iPhone's Settings,
 and you can switch it off there at any time. If you turn on "Suggest logins above the keyboard" in
-SecretDoor, iOS receives the usernames and websites of the unlocked vault, never passwords.
+SecretDoor, iOS receives the usernames and websites of the unlocked vault, never passwords. From
+version 1.1.0 this includes, for each passkey, its website, user name and the identifiers iOS needs
+to offer it, never its private key.
 
 ## Your data and the law
 
