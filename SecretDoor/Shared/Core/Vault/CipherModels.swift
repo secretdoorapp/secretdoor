@@ -45,7 +45,7 @@ nonisolated public enum CipherType: Int, CaseIterable, Identifiable, Sendable {
         case .identity: return String(localized: "Identity")
         case .sshKey: return String(localized: "SSH key")
         case .bankAccount: return String(localized: "Bank account")
-        case .driversLicense: return String(localized: "Driver's license")
+        case .driversLicense: return String(localized: "Driver’s license")
         case .passport: return String(localized: "Passport")
         }
     }
@@ -112,9 +112,9 @@ nonisolated public struct SectionField: Identifiable, Hashable, Sendable {
                 .init("address1", String(localized: "Address 1")),
                 .init("address2", String(localized: "Address 2")),
                 .init("address3", String(localized: "Address 3")),
-                .init("city", String(localized: "City / Town")),
-                .init("state", String(localized: "State / Province")),
-                .init("postalCode", String(localized: "Zip / Postal code")),
+                .init("city", String(localized: "City / town")),
+                .init("state", String(localized: "State / province")),
+                .init("postalCode", String(localized: "ZIP / postal code")),
                 .init("country", String(localized: "Country")),
             ]
         case .sshKey:

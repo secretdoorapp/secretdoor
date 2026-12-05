@@ -185,6 +185,7 @@ struct ItemEditView: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text("Generate password"))
             }
+            BreachCheckButton(password: cipher.login.password)
             TextField("Authenticator key (TOTP)", text: $cipher.login.totp)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

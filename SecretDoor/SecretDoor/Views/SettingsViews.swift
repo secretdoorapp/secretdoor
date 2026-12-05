@@ -774,7 +774,7 @@ struct AboutView: View {
             Section("Privacy") {
                 Label("No account and no server: the vault is created and stays on this iPhone.", systemImage: "iphone")
                 Label("Zero knowledge: everything is encrypted with a key only your master password unlocks. A lost master password cannot be recovered.", systemImage: "lock")
-                Label("No network access, analytics or crash reporting.", systemImage: "network.slash")
+                Label("No analytics or crash reporting. The network is used only when you ask to check a password for data breaches.", systemImage: "network.slash")
                 Label("Backups go only where you save them.", systemImage: "externaldrive")
             }
             .font(.subheadline)

@@ -17,6 +17,8 @@ be restored on the other.
   fields, favorites, folders, trash, password history, master password re-prompt and encrypted
   attachments.
 - Search, password and passphrase generator (EFF long wordlist).
+- Optional data breach check (Have I Been Pwned), on a login or for a new master password. Only the
+  first 5 characters of the password's SHA-1 hash are sent. This is the app's only network request.
 - Copied values stay off other devices (no Universal Clipboard) and are cleared after a set time.
 - Backups: save a backup file anywhere; automatic daily/weekly backups to a folder you pick (for
   example in iCloud Drive); import a backup into the current vault (merge) or as a separate vault.

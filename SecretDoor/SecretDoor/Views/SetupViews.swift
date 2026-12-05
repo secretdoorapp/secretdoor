@@ -70,7 +70,32 @@ struct CreateVaultView: View {
     @State private var hint = ""
     @State private var isWorking = false
     @State private var error: String?
-    @State private var showsWeakWarning = false
+    @State private var checksBreaches = false
+    @State private var warning: PasswordWarning?
+
+    /// Why the chosen master password needs a confirmation before the vault is created.
+    private enum PasswordWarning {
+        case weak, exposed, weakAndExposed, notChecked, weakAndNotChecked
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .weak: return "Weak master password"
+            case .exposed: return "Exposed master password"
+            case .weakAndExposed: return "Weak and exposed master password"
+            case .notChecked, .weakAndNotChecked: return "Password not checked"
+            }
+        }
+
+        var message: LocalizedStringKey {
+            switch self {
+            case .weak: return "Anyone who gets a backup file can try to guess the master password. A longer password, or a passphrase of several random words, is much harder to guess."
+            case .exposed: return "Password found in a data breach. Use a unique password to protect your vault. Are you sure you want to use an exposed password?"
+            case .weakAndExposed: return "Weak password identified and found in a data breach. Use a strong and unique password to protect your vault. Are you sure you want to use this password?"
+            case .notChecked: return "The data breach check could not run. Make sure you are connected to the internet, or create the vault without the check."
+            case .weakAndNotChecked: return "This password is weak, and the data breach check could not run. A longer password, or a passphrase of several random words, is much harder to guess."
+            }
+        }
+    }
 
     private static let minimumLength = 12
 
@@ -83,6 +108,9 @@ struct CreateVaultView: View {
 
     var body: some View {
         Form {
+            Section {
+                NavigationLink("What makes a password strong?") { PasswordGuidanceView() }
+            }
             if !model.vaults.isEmpty {
                 Section {
                     TextField("Vault name", text: $name)
@@ -106,12 +134,13 @@ struct CreateVaultView: View {
                 Text("Stored only on this iPhone, not encrypted. It is not included in backups.")
             }
             Section {
+                Toggle("Check known data breaches for this password", isOn: $checksBreaches)
+            } footer: {
+                Text("Optional. Only the first 5 characters of a hash of the password are sent to Have I Been Pwned; the password never leaves this iPhone.")
+            }
+            Section {
                 Button {
-                    if PasswordGenerator.strength(of: password) < 2 {
-                        showsWeakWarning = true
-                    } else {
-                        create()
-                    }
+                    submit()
                 } label: {
                     HStack {
                         Text("Create vault")
@@ -126,14 +155,46 @@ struct CreateVaultView: View {
                 if let problem, !password.isEmpty { Text(problem).foregroundStyle(.red) }
             }
         }
+        .disabled(isWorking)
         .navigationTitle("Create vault")
         .navigationBarTitleDisplayMode(.inline)
         .errorAlert($error)
-        .alert("Weak master password", isPresented: $showsWeakWarning) {
+        .alert(
+            warning?.title ?? "",
+            isPresented: Binding(get: { warning != nil }, set: { if !$0 { warning = nil } }),
+            presenting: warning
+        ) { _ in
             Button("Use anyway", role: .destructive) { create() }
             Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Anyone who gets a backup file can try to guess the master password. A longer password, or a passphrase of several random words, is much harder to guess.")
+        } message: { warning in
+            Text(warning.message)
+        }
+    }
+
+    /// Checks the password (strength, and known breaches if asked), then creates the vault.
+    private func submit() {
+        let isWeak = PasswordGenerator.strength(of: password) < 2
+        guard checksBreaches else {
+            if isWeak { warning = .weak } else { create() }
+            return
+        }
+        let candidate = password
+        isWorking = true
+        Task {
+            do {
+                if try await BreachChecker.count(of: candidate) > 0 {
+                    isWorking = false
+                    warning = isWeak ? .weakAndExposed : .exposed
+                } else if isWeak {
+                    isWorking = false
+                    warning = .weak
+                } else {
+                    create()
+                }
+            } catch {
+                isWorking = false
+                warning = isWeak ? .weakAndNotChecked : .notChecked
+            }
         }
     }
 

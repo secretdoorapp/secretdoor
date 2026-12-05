@@ -32,23 +32,28 @@ STORE MORE THAN PASSWORDS
 
 FILL IT IN FOR YOU
 • AutoFill in Safari and other apps
-• Strong password and passphrase generator
+• Password, passphrase and username generator
+• Optional check of whether a password has appeared in known data breaches
 
 BACKUPS YOU CONTROL
 • Save an encrypted backup file anywhere, such as iCloud Drive
-• Schedule automatic daily or weekly backups to a folder you choose
+• Schedule automatic daily or weekly backups to a file you choose
 • Restore your vault on a new iPhone, or share backups with SecretDoor for Android
 • Export your items as JSON or CSV
 
 PRIVATE BY DESIGN
 • Copied passwords never leave this iPhone (no Universal Clipboard) and are cleared after a time you choose
 • The screen is hidden in the app switcher, and optionally while it is being recorded
-• The app does not use the network
+• The app uses the network only when you ask it to check a password for data breaches
 
 SecretDoor is based on the open source Bitwarden app and is not affiliated with or endorsed by Bitwarden Inc.
 
-## What's new (1.0.2)
-First release of SecretDoor for iPhone.
+## What's new (1.0.3)
+• Check whether a password has appeared in known data breaches, on a login or when creating a vault
+• Advice on what makes a master password strong
+• Username generator and generator history
+• Default website match detection for AutoFill, and a list of websites to block
+• Clearer settings and wording
 
 ## URLs
 - Support URL: https://secretdoor.fyi
@@ -65,7 +70,9 @@ First release of SecretDoor for iPhone.
 - Price: free. Availability: all countries.
 
 ## App Privacy
-Data Not Collected. The app has no tracking, no analytics and no network access.
+Data Not Collected. The app has no tracking and no analytics. Its only network request is the
+optional breach check, which sends the first 5 characters of a SHA-1 hash of a password to Have I
+Been Pwned. That cannot identify the password or the user.
 
 ## App Review Information
 - Sign-in required: No.
@@ -74,9 +81,13 @@ Data Not Collected. The app has no tracking, no analytics and no network access.
   "+" button. AutoFill is turned on in Settings > General > AutoFill & Passwords > SecretDoor.
   Face ID and PIN unlock are optional and are turned on in Settings > Account security. The app
   is free software (GPLv3) with an App Store distribution permission (see LICENSE).
+  New in 1.0.3: an optional data breach check. Open a login and tap "Check password for data
+  breaches", or turn on "Check known data breaches for this password" when creating a vault. Only
+  the first 5 characters of the password's SHA-1 hash are sent to api.pwnedpasswords.com (Have I
+  Been Pwned), and the comparison happens on the device. Nothing is sent unless the user asks.
 
 ## Export compliance
-Uses only the encryption built into iOS (`ITSAppUsesNonExemptEncryption` = NO).
+Uses only the encryption built into iOS, including HTTPS (`ITSAppUsesNonExemptEncryption` = NO).
 
 ## Screenshots
 Required sizes: iPhone 6.9" (1320x2868) and iPad 13" (2064x2752). Files are in

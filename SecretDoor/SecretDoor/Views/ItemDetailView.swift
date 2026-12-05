@@ -193,6 +193,7 @@ struct ItemDetailView: View {
                 }
                 if !login.password.isEmpty {
                     FieldRow(label: String(localized: "Password"), value: login.password, isSecret: true)
+                    BreachCheckButton(password: login.password)
                 }
                 if !login.totp.isEmpty {
                     TotpField(key: login.totp)
